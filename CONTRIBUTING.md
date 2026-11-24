@@ -11,6 +11,7 @@ First off, thank you for considering contributing to Instapaper Scraper! It's pe
   - [Your First Code Contribution](#your-first-code-contribution)
   - [Pull Request Process](#pull-request-process)
 - [Styleguides](#styleguides)
+- [Releases](#releases)
 
 ## Financial Contributions
 
@@ -59,5 +60,15 @@ Unsure where to start? Look for issues tagged with `good first issue` or `help w
 
 - **Code:** We use `ruff` for consistent code formatting and linting, `mypy` for static type checking, and `licensecheck` for license compliance. Pre-commit hooks are configured to run some of these tools automatically.
 - **Git Commit Messages:** Please follow conventional commit standards if possible, but a clear, descriptive message is the most important thing.
+
+## Releases
+
+Releases are tag-driven: create and push a `vX.Y.Z` tag and the
+`.github/workflows/release.yml` pipeline builds, publishes to TestPyPI and PyPI, and
+creates a GitHub Release automatically.
+
+See [`docs/release-process.md`](docs/release-process.md) for the full release process,
+including tag conventions, the one-time environment / trusted-publisher setup, and
+rollback instructions.
 
 Thank you again for your interest in contributing!
