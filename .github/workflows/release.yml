@@ -94,7 +94,7 @@ jobs:
 
   github-release:
     name: Create GitHub Release
-    needs: publish-pypi
+    needs: [publish-pypi, build]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -103,3 +103,5 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           generate_release_notes: true
+          # Mirrors the PEP 440 prerelease decision from the build job.
+          prerelease: ${{ needs.build.outputs.prerelease == 'true' }}
