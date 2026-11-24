@@ -16,10 +16,17 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
+      - name: Resolve build Python
+        id: py
+        # Derive the interpreter from requires-python instead of hard-coding.
+        # Falls back to 3.14 when requires-python is absent or unparseable.
+        run: echo "python-version=$(python3 scripts/release/resolve_python.py)" >> "$GITHUB_OUTPUT"
+
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
-          python-version: "3.13"
+          python-version: ${{ steps.py.outputs.python-version }}
+          # NOTE: cache is best-effort; this repo has no requirements.txt yet.
           cache: "pip"
 
       - name: Install build tools
