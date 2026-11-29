@@ -30,7 +30,7 @@ def main() -> int:
     ref_name = os.environ.get("GITHUB_REF_NAME", "")
     # GITHUB_REF_NAME is "v1.5.0" in Actions; be defensive for local testing.
     ref_name = ref_name.removeprefix("refs/tags/")
-    tag = ref_name.lstrip("v")
+    tag = ref_name.removeprefix("v")
 
     pyproject = Path("pyproject.toml")
     try:

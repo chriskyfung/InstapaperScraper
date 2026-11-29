@@ -91,7 +91,6 @@ jobs:
     environment: pypi
     permissions:
       id-token: write
-    if: ${{ !contains(github.ref_name, '-') }}
     steps:
       - name: Download distribution artifacts
         uses: actions/download-artifact@v8
@@ -101,6 +100,8 @@ jobs:
 
       - name: Publish to PyPI (trusted publishing)
         uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          skip-existing: true
 
   github-release:
     name: Create GitHub Release

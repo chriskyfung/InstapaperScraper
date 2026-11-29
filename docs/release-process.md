@@ -19,13 +19,17 @@ Tags must start with `v` (e.g. `v1.5.0`, `v1.6.0-rc1`). The workflow is triggere
 | Tag form | Meaning | Publishes to |
 |----------|---------|--------------|
 | `v1.6.0` | Stable release | TestPyPI, PyPI, GitHub Release (not prerelease) |
-| `v1.6.0-rc1` | Release candidate | TestPyPI only (PyPI & GitHub Release skipped) |
-| `v1.6.0-beta.2` | Beta | TestPyPI only |
-| `v1.6.0a1` | Alpha | TestPyPI only |
+| `v1.6.0-rc1` | Release candidate | **None** — not PEP 440-valid; blocked at `build` |
+| `v1.6.0-beta.2` | Beta | **None** — not PEP 440-valid; blocked at `build` |
+| `v1.6.0a1` | Alpha | TestPyPI, PyPI, GitHub Release (marked prerelease) |
+| `1.2.0.post1` | Post-release | TestPyPI, PyPI, GitHub Release (not prerelease) |
 
-The pipeline uses :mod:`packaging.version.Version` for PEP 440-aware comparison, so
-`v1.1.0rc1` is correctly identified as a prerelease (the old substring check on `-`
-would have missed it).
+The pipeline uses :mod:`packaging.version.Version` for PEP 440-aware comparison.
+Tags that are not PEP 440-valid (for example `v1.6.0-rc1`, `v1.6.0-beta.2`) fail
+the tag↔version check in the `build` job and publish nowhere. PEP 440-valid tags
+(all stable releases and prereleases such as `v1.6.0a1`) publish to TestPyPI and
+PyPI; the prerelease flag is applied only to the GitHub Release (based on
+`is_prerelease`).
 
 ## How the workflow works
 
@@ -33,7 +37,7 @@ would have missed it).
 |-----|---------|---------|
 | `build` | Resolve Python, verify tag↔version, build sdist+wheel | Every tag push |
 | `publish-testpypi` | Upload to TestPyPI (trusted publishing) | After build |
-| `publish-pypi` | Upload to PyPI (trusted publishing) | After testpypi, skipped for prereleases |
+| `publish-pypi` | Upload to PyPI (trusted publishing) | After testpypi, for all PEP 440-valid tags |
 | `github-release` | Create GitHub Release | After pypi + build |
 
 ### Build Python selection
