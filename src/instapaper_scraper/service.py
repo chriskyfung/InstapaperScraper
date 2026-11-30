@@ -34,8 +34,6 @@ LOG_FOLDER_CONFIG_MISSING = (
     "Configuration file not found or failed to load. The --folder option "
     "requires a configuration file for custom folders."
 )
-LOG_SCRAPING_FAILED = "Stopping scraper due to an unrecoverable error: {e}"
-LOG_SAVED_SUCCESSFULLY = "Articles scraped and saved successfully."
 
 
 class ScrapeService:
@@ -188,7 +186,6 @@ class ScrapeService:
                 add_article_preview=add_article_preview,
             )
         except Exception as e:  # wrap all infrastructure errors
-            logging.error(LOG_SCRAPING_FAILED.format(e=e))
             raise ScrapeError(str(e)) from e
 
     # -- save --
@@ -214,7 +211,5 @@ class ScrapeService:
                 add_instapaper_url=add_instapaper_url,
                 add_article_preview=add_article_preview,
             )
-            logging.info(LOG_SAVED_SUCCESSFULLY)
         except Exception as e:  # wrap all infrastructure errors
-            logging.error("An unexpected error occurred during saving: %s", e)
             raise OutputError(str(e)) from e
