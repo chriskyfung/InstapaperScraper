@@ -195,6 +195,9 @@ pyrightconfig.json
 # Custom rules (everything added below won't be overriden by 'Generate .gitignore File' if you use 'Update' option)
 
 output/
+
+# Don't ignore the source package (only the data output directory)
+!src/instapaper_scraper/output/
 failed.txt
 .instapaper_session
 .session_key
