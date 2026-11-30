@@ -25,7 +25,7 @@
     <img src="https://img.shields.io/github/license/chriskyfung/InstapaperScraper" alt="GitHub License">
   </a>
   <a href="https://deepwiki.com/chriskyfung/InstapaperScraper">
-    <img src="https://deepwiki.com/badge.svg" alt="Ask DeepWiki">
+    <img src="https://img.shields.io/badge/Ask-DeepWiki-blue?labelColor=black" alt="Ask DeepWiki">
   </a>
 </p>
 
