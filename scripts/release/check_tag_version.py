@@ -22,7 +22,11 @@ import os
 import sys
 from pathlib import Path
 
-import tomllib
+try:
+    import tomllib  # Python 3.11+
+except ModuleNotFoundError:  # pragma: no cover - Python < 3.11
+    tomllib = None  # type: ignore[assignment]
+
 from packaging.version import InvalidVersion, Version
 
 
@@ -34,7 +38,13 @@ def main() -> int:
 
     pyproject = Path("pyproject.toml")
     try:
-        data = tomllib.loads(pyproject.read_text(encoding="utf-8"))
+        if tomllib is None:
+            import tomli  # type: ignore[import-not-found,unused-ignore]
+
+            loader = tomli
+        else:
+            loader = tomllib
+        data = loader.loads(pyproject.read_text(encoding="utf-8"))
         project = data.get("project", {})
     except Exception as exc:  # pragma: no cover - defensive
         print(f"::error::failed to read pyproject.toml: {exc}")
