@@ -5,6 +5,8 @@ from unittest.mock import patch
 from cryptography.fernet import Fernet
 
 from instapaper_scraper import cli, constants
+from instapaper_scraper.cli import config as cli_config
+from instapaper_scraper.cli.commands import scrape_command
 
 
 def test_load_config_priority(monkeypatch, tmp_path):
@@ -20,7 +22,8 @@ def test_load_config_priority(monkeypatch, tmp_path):
     )
     monkeypatch.setattr(Path, "home", lambda: user_home)
     monkeypatch.setattr(constants, "CONFIG_DIR", user_config_dir)
-    importlib.reload(cli)
+    importlib.reload(cli_config)
+    importlib.reload(scrape_command)
 
     # Create working directory config file
     (tmp_path / "config.toml").write_text(
@@ -28,7 +31,7 @@ def test_load_config_priority(monkeypatch, tmp_path):
     )
 
     # Case 1: No arg, should load from working directory
-    config = cli.load_config()
+    config = cli_config.load_config()
     assert config.get("working_dir_config", {}).get("key") == "working_dir_value"
 
     # Create CLI specified config file
@@ -36,12 +39,12 @@ def test_load_config_priority(monkeypatch, tmp_path):
     cli_arg_config_path.write_text('[cli_config]\nkey="cli_value"')
 
     # Case 2: With CLI arg, should load from specified path
-    config = cli.load_config(str(cli_arg_config_path))
+    config = cli_config.load_config(str(cli_arg_config_path))
     assert config.get("cli_config", {}).get("key") == "cli_value"
 
     # Case 3: No arg and no working dir file, should load from user config
     (tmp_path / "config.toml").unlink()  # Remove working dir config
-    config = cli.load_config()
+    config = cli_config.load_config()
     assert config.get("user_config", {}).get("key") == "user_config_value"
 
 
@@ -69,11 +72,16 @@ def test_session_file_resolution_priority(monkeypatch, tmp_path):
 
     monkeypatch.setattr(Path, "home", lambda: user_home)
     monkeypatch.setattr(constants, "CONFIG_DIR", user_config_dir)
-    importlib.reload(cli)
+    importlib.reload(cli_config)
+    importlib.reload(scrape_command)
 
     with (
-        patch("instapaper_scraper.cli.InstapaperAuthenticator") as mock_auth,
-        patch("instapaper_scraper.cli.InstapaperClient") as mock_client,
+        patch(
+            "instapaper_scraper.cli.commands.scrape_command.InstapaperAuthenticator"
+        ) as mock_auth,
+        patch(
+            "instapaper_scraper.cli.commands.scrape_command.InstapaperClient"
+        ) as mock_client,
     ):
         mock_auth.return_value.login.return_value = True
         mock_client.return_value.get_all_articles.return_value = []
@@ -89,7 +97,10 @@ def test_session_file_resolution_priority(monkeypatch, tmp_path):
                 str(cli_key_path),
             ],
         )
-        with patch("instapaper_scraper.cli.load_config", return_value={}):
+        with patch(
+            "instapaper_scraper.cli.commands.scrape_command.load_config",
+            return_value={},
+        ):
             with patch("builtins.input", return_value="0"):
                 with patch("getpass.getpass", return_value="password"):
                     cli.main()
@@ -102,7 +113,10 @@ def test_session_file_resolution_priority(monkeypatch, tmp_path):
 
         # Case 2: Files in working directory
         monkeypatch.setattr("sys.argv", ["instapaper-scraper"])
-        with patch("instapaper_scraper.cli.load_config", return_value={}):
+        with patch(
+            "instapaper_scraper.cli.commands.scrape_command.load_config",
+            return_value={},
+        ):
             with patch("builtins.input", return_value="0"):
                 with patch("getpass.getpass", return_value="password"):
                     cli.main()
@@ -117,7 +131,10 @@ def test_session_file_resolution_priority(monkeypatch, tmp_path):
         (tmp_path / ".instapaper_session").unlink()
         (tmp_path / ".session_key").unlink()
 
-        with patch("instapaper_scraper.cli.load_config", return_value={}):
+        with patch(
+            "instapaper_scraper.cli.commands.scrape_command.load_config",
+            return_value={},
+        ):
             with patch("builtins.input", return_value="0"):
                 with patch("getpass.getpass", return_value="password"):
                     cli.main()

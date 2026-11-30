@@ -49,7 +49,7 @@ class ScrapeService:
         self,
         session: requests.Session,
         authenticator: InstapaperAuthenticator,
-        client: InstapaperClient,
+        client: InstapaperClient | None,
         save_fn: Callable[..., None],
         config: dict[str, Any] | None = None,
     ) -> None:
@@ -180,6 +180,8 @@ class ScrapeService:
             ScrapeError: If scraping fails after retries.
         """
         try:
+            if self.client is None:
+                raise ScrapeError("API client not initialized")
             return self.client.get_all_articles(
                 limit=limit,
                 folder_info=folder_info,
