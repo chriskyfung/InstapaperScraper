@@ -21,6 +21,7 @@ from .exceptions import (
     OutputError,
     ScrapeError,
 )
+from .models import AppConfig
 
 # --- Constants ---
 
@@ -49,13 +50,13 @@ class ScrapeService:
         authenticator: InstapaperAuthenticator,
         client: InstapaperClient | None,
         save_fn: Callable[..., None],
-        config: dict[str, Any] | None = None,
+        config: AppConfig | None = None,
     ) -> None:
         self.session = session
         self.authenticator = authenticator
         self.client = client
         self.save_fn = save_fn
-        self.config = config or {}
+        self.config = config or AppConfig()
 
     # -- authenticate --
 
@@ -72,7 +73,7 @@ class ScrapeService:
     # -- folder resolution --
 
     def resolve_folder(
-        self, folder_arg: str | None, config: dict[str, Any] | None = None
+        self, folder_arg: str | None, config: AppConfig | None = None
     ) -> dict[str, str] | None:
         """Resolve a folder from CLI args and config.
 
@@ -90,7 +91,7 @@ class ScrapeService:
                 folder but no config file is loaded.
         """
         cfg = config if config is not None else self.config
-        folders = cast("list[dict[str, Any]]", cfg.get("folders", []) if cfg else [])
+        folders = cfg.folders if cfg else []
 
         if folder_arg is None:
             return None
@@ -104,7 +105,7 @@ class ScrapeService:
 
         # Custom folder: look up in config, fall back to treating the arg
         # as a folder ID.
-        if not cfg:
+        if not cfg or not cfg.folders:
             raise FolderResolutionError(LOG_FOLDER_CONFIG_MISSING)
 
         for f in folders:
@@ -121,7 +122,7 @@ class ScrapeService:
         folder_info: dict[str, str] | None,
         fmt: str,
         output: str | None,
-        config: dict[str, Any] | None = None,
+        config: AppConfig | None = None,
     ) -> str:
         """Resolve the output filename.
 
@@ -145,11 +146,11 @@ class ScrapeService:
         if cfg:
             folder_id = folder_info.get("id") if folder_info else None
             if folder_id == "liked":
-                preset = cast("str | None", cfg.get("liked_output_filename"))
+                preset = cfg.liked_output_filename
                 if preset:
                     return preset
             elif folder_id == "archive":
-                preset = cast("str | None", cfg.get("archive_output_filename"))
+                preset = cfg.archive_output_filename
                 if preset:
                     return preset
             elif folder_info:
@@ -157,8 +158,11 @@ class ScrapeService:
                 if preset:
                     return preset
             else:
-                top_level = cast("str | None", cfg.get("output_filename"))
-                if top_level:
+                top_level = cfg.output_filename
+                # Only honor an explicitly configured top-level filename;
+                # the default pattern ("output/bookmarks.{ext}") means
+                # "not configured", so fall through to format it with ext.
+                if top_level and top_level != DEFAULT_OUTPUT_FILENAME:
                     return top_level
 
         ext = "db" if fmt == "sqlite" else fmt
