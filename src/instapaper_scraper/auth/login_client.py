@@ -8,7 +8,7 @@ import getpass
 import logging
 from typing import Any
 
-from ..constants import INSTAPAPER_BASE_URL
+from ..constants import INSTAPAPER_BASE_URL, REQUIRED_COOKIES, XSRF_COOKIE_NAME
 
 # --- Constants ---
 
@@ -19,7 +19,6 @@ PROMPT_USERNAME = "Enter your Instapaper username: "
 PROMPT_PASSWORD = "Enter your Instapaper password:"
 
 LOGIN_SUCCESS_PATH = "/home"
-XSRF_COOKIE_NAME = "_xsrf"
 
 # --- Log messages ---
 
@@ -93,7 +92,7 @@ class LoginClient:
             timeout=REQUEST_TIMEOUT,
         )
 
-        required_cookies = {"pfus", "pfps", "pfhs"}
+        required_cookies = REQUIRED_COOKIES
         found_cookies = {c.name for c in self.session.cookies}
 
         if LOGIN_SUCCESS_PATH in login_response.url and required_cookies.issubset(

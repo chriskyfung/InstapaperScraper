@@ -21,10 +21,6 @@ from cryptography.fernet import Fernet
 # in cookie values). v1 was the legacy "name:value:domain" line format.
 SESSION_FORMAT_VERSION = 2
 COOKIE_PART_COUNT = 3
-# Cookies required for a valid Instapaper session.
-REQUIRED_COOKIES = {"pfus", "pfps", "pfhs"}
-# XSRF cookie name (shared with the login client).
-XSRF_COOKIE_NAME = "_xsrf"
 
 # --- Log messages ---
 

@@ -11,7 +11,7 @@ from typing import Any, cast
 
 import requests
 
-from ..constants import INSTAPAPER_USER_SESSION_URL, XHR_HEADERS
+from ..constants import INSTAPAPER_USER_SESSION_URL, REQUIRED_COOKIES, XHR_HEADERS
 from .session_store import _mask_cookie_header
 
 # --- Constants ---
@@ -49,8 +49,6 @@ LOG_SESSION_NO_FORM_KEY = (
     "form_key not present in user_session payload; client will fetch it on first use."
 )
 LOG_SESSION_VERIFY_FAILED = "Session verification request failed: {e}"
-
-REQUIRED_COOKIES = {"pfus", "pfps", "pfhs"}
 
 
 # --- Session verifier ---

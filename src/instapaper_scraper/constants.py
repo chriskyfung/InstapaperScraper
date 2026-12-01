@@ -57,3 +57,9 @@ XHR_HEADERS = {
     "accept": "application/json",
     "x-requested-with": "XMLHttpRequest",
 }
+
+# --- Auth Cookies ---
+# Cookies required for a valid Instapaper session.
+REQUIRED_COOKIES = {"pfus", "pfps", "pfhs"}
+# XSRF cookie name used by the credential login flow.
+XSRF_COOKIE_NAME = "_xsrf"
