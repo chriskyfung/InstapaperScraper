@@ -20,12 +20,11 @@ from ...service import ScrapeService
 from ..config import (
     CONFIG_DIR,
     DEFAULT_KEY_FILENAME,
-    DEFAULT_OUTPUT_FILENAME,
     DEFAULT_SESSION_FILENAME,
     _resolve_path,
     load_config,
 )
-from ..ui import resolve_output_filename_from_config, select_folder_interactively
+from ..ui import select_folder_interactively
 
 
 def run_scrape(args: argparse.Namespace) -> None:
@@ -114,16 +113,9 @@ def run_scrape(args: argparse.Namespace) -> None:
     service.client = InstapaperClient(session, form_key=authenticator.form_key)
 
     # --- Output filename ---
-    output_filename = args.output
-    if not output_filename:
-        preset = resolve_output_filename_from_config(
-            selected_folder, final_format, config
-        )
-        if preset:
-            output_filename = preset
-    if not output_filename:
-        ext = "db" if final_format == "sqlite" else final_format
-        output_filename = DEFAULT_OUTPUT_FILENAME.format(ext=ext)
+    output_filename = service.resolve_output_filename(
+        selected_folder, final_format, args.output, config
+    )
 
     # --- Scrape ---
     folder_info = selected_folder if selected_folder else None

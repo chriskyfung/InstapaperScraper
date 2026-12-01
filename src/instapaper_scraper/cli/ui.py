@@ -74,26 +74,3 @@ def select_folder_interactively(
         print("Invalid input. Continuing with no folder selected.")
 
     return None
-
-
-def resolve_output_filename_from_config(
-    selected_folder: dict[str, str] | None,
-    fmt: str,
-    config: dict[str, Any] | None,
-) -> str | None:
-    """Resolves output filename from config presets.
-
-    Returns the configured filename, or None if no preset applies.
-    """
-    if not config:
-        return None
-
-    folder_id = selected_folder.get("id") if selected_folder else None
-    if folder_id == "liked":
-        return config.get("liked_output_filename")
-    elif folder_id == "archive":
-        return config.get("archive_output_filename")
-    elif selected_folder:
-        return selected_folder.get("output_filename")
-    else:
-        return config.get("output_filename")
