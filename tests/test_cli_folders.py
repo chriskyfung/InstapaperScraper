@@ -3,10 +3,10 @@ from unittest.mock import MagicMock, patch
 from instapaper_scraper.cli import main
 
 
-@patch("instapaper_scraper.cli.InstapaperAuthenticator")
-@patch("instapaper_scraper.cli.InstapaperClient")
-@patch("instapaper_scraper.cli.save_articles")
-@patch("instapaper_scraper.cli.load_config")
+@patch("instapaper_scraper.cli.commands.scrape_command.InstapaperAuthenticator")
+@patch("instapaper_scraper.cli.commands.scrape_command.InstapaperClient")
+@patch("instapaper_scraper.cli.commands.scrape_command.save_articles")
+@patch("instapaper_scraper.cli.commands.scrape_command.load_config")
 def test_main_with_liked_folder_arg(
     mock_load_config, mock_save_articles, mock_client, mock_authenticator
 ):
@@ -30,10 +30,10 @@ def test_main_with_liked_folder_arg(
     assert call_kwargs.get("folder_info") == {"id": "liked"}
 
 
-@patch("instapaper_scraper.cli.InstapaperAuthenticator")
-@patch("instapaper_scraper.cli.InstapaperClient")
-@patch("instapaper_scraper.cli.save_articles")
-@patch("instapaper_scraper.cli.load_config")
+@patch("instapaper_scraper.cli.commands.scrape_command.InstapaperAuthenticator")
+@patch("instapaper_scraper.cli.commands.scrape_command.InstapaperClient")
+@patch("instapaper_scraper.cli.commands.scrape_command.save_articles")
+@patch("instapaper_scraper.cli.commands.scrape_command.load_config")
 def test_main_with_archive_folder_arg(
     mock_load_config, mock_save_articles, mock_client, mock_authenticator
 ):
@@ -58,10 +58,10 @@ def test_main_with_archive_folder_arg(
 
 
 @patch("builtins.input", MagicMock(return_value="1"))
-@patch("instapaper_scraper.cli.InstapaperAuthenticator")
-@patch("instapaper_scraper.cli.InstapaperClient")
-@patch("instapaper_scraper.cli.save_articles")
-@patch("instapaper_scraper.cli.load_config")
+@patch("instapaper_scraper.cli.commands.scrape_command.InstapaperAuthenticator")
+@patch("instapaper_scraper.cli.commands.scrape_command.InstapaperClient")
+@patch("instapaper_scraper.cli.commands.scrape_command.save_articles")
+@patch("instapaper_scraper.cli.commands.scrape_command.load_config")
 def test_main_interactive_liked(
     mock_load_config, mock_save_articles, mock_client, mock_authenticator
 ):
@@ -86,10 +86,10 @@ def test_main_interactive_liked(
 
 
 @patch("builtins.input", MagicMock(return_value="2"))
-@patch("instapaper_scraper.cli.InstapaperAuthenticator")
-@patch("instapaper_scraper.cli.InstapaperClient")
-@patch("instapaper_scraper.cli.save_articles")
-@patch("instapaper_scraper.cli.load_config")
+@patch("instapaper_scraper.cli.commands.scrape_command.InstapaperAuthenticator")
+@patch("instapaper_scraper.cli.commands.scrape_command.InstapaperClient")
+@patch("instapaper_scraper.cli.commands.scrape_command.save_articles")
+@patch("instapaper_scraper.cli.commands.scrape_command.load_config")
 def test_main_interactive_archive(
     mock_load_config, mock_save_articles, mock_client, mock_authenticator
 ):
@@ -113,10 +113,10 @@ def test_main_interactive_archive(
     assert call_kwargs.get("folder_info") == {"id": "archive"}
 
 
-@patch("instapaper_scraper.cli.InstapaperAuthenticator")
-@patch("instapaper_scraper.cli.InstapaperClient")
-@patch("instapaper_scraper.cli.save_articles")
-@patch("instapaper_scraper.cli.load_config")
+@patch("instapaper_scraper.cli.commands.scrape_command.InstapaperAuthenticator")
+@patch("instapaper_scraper.cli.commands.scrape_command.InstapaperClient")
+@patch("instapaper_scraper.cli.commands.scrape_command.save_articles")
+@patch("instapaper_scraper.cli.commands.scrape_command.load_config")
 def test_main_liked_folder_with_custom_filename(
     mock_load_config, mock_save_articles, mock_client, mock_authenticator
 ):
@@ -144,10 +144,10 @@ def test_main_liked_folder_with_custom_filename(
     )
 
 
-@patch("instapaper_scraper.cli.InstapaperAuthenticator")
-@patch("instapaper_scraper.cli.InstapaperClient")
-@patch("instapaper_scraper.cli.save_articles")
-@patch("instapaper_scraper.cli.load_config")
+@patch("instapaper_scraper.cli.commands.scrape_command.InstapaperAuthenticator")
+@patch("instapaper_scraper.cli.commands.scrape_command.InstapaperClient")
+@patch("instapaper_scraper.cli.commands.scrape_command.save_articles")
+@patch("instapaper_scraper.cli.commands.scrape_command.load_config")
 def test_main_archive_folder_with_custom_filename(
     mock_load_config, mock_save_articles, mock_client, mock_authenticator
 ):

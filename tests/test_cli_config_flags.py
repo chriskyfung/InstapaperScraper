@@ -12,7 +12,9 @@ def mock_auth(monkeypatch):
     mock = MagicMock()
     # Assume login is always successful for these tests
     mock.return_value.login.return_value = True
-    monkeypatch.setattr("instapaper_scraper.cli.InstapaperAuthenticator", mock)
+    monkeypatch.setattr(
+        "instapaper_scraper.cli.commands.scrape_command.InstapaperAuthenticator", mock
+    )
     return mock
 
 
@@ -22,7 +24,9 @@ def mock_client(monkeypatch):
     mock = MagicMock()
     # Assume no articles are returned to speed up the test
     mock.return_value.get_all_articles.return_value = []
-    monkeypatch.setattr("instapaper_scraper.cli.InstapaperClient", mock)
+    monkeypatch.setattr(
+        "instapaper_scraper.cli.commands.scrape_command.InstapaperClient", mock
+    )
     return mock
 
 
@@ -30,7 +34,9 @@ def mock_client(monkeypatch):
 def mock_save(monkeypatch):
     """Fixture to mock the save_articles function."""
     mock = MagicMock()
-    monkeypatch.setattr("instapaper_scraper.cli.save_articles", mock)
+    monkeypatch.setattr(
+        "instapaper_scraper.cli.commands.scrape_command.save_articles", mock
+    )
     return mock
 
 
@@ -352,7 +358,10 @@ def test_flag_precedence_and_backward_compatibility(
     if config_value is not None:
         config = {"fields": {config_key: config_value}}
 
-    with patch("instapaper_scraper.cli.load_config", return_value=config):
+    with patch(
+        "instapaper_scraper.cli.commands.scrape_command.load_config",
+        return_value=config,
+    ):
         with patch("builtins.input", return_value="0"):
             cli.main()
 
@@ -410,7 +419,10 @@ def test_format_precedence(
     argv = ["instapaper-scraper"] + cli_args
     monkeypatch.setattr("sys.argv", argv)
 
-    with patch("instapaper_scraper.cli.load_config", return_value=config_data):
+    with patch(
+        "instapaper_scraper.cli.commands.scrape_command.load_config",
+        return_value=config_data,
+    ):
         with patch("builtins.input", return_value="0"):
             cli.main()
 
