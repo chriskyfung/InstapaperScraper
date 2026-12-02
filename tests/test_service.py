@@ -10,6 +10,7 @@ from instapaper_scraper.exceptions import (
     OutputError,
     ScrapeError,
 )
+from instapaper_scraper.models import AppConfig
 from instapaper_scraper.service import ScrapeService
 
 
@@ -92,33 +93,37 @@ def test_resolve_folder_custom_without_config_raises(service):
 def test_resolve_folder_custom_with_empty_config_raises(service):
     """resolve_folder raises FolderResolutionError for custom folder with empty config."""
     with pytest.raises(FolderResolutionError):
-        service.resolve_folder("custom-key", config={})
+        service.resolve_folder("custom-key", config=AppConfig())
 
 
 def test_resolve_folder_from_config_by_key(service):
     """resolve_folder matches a folder by its config key."""
-    config = {"folders": [{"key": "ml", "id": "12345", "slug": "machine-learning"}]}
+    config = AppConfig.from_dict(
+        {"folders": [{"key": "ml", "id": "12345", "slug": "machine-learning"}]}
+    )
     result = service.resolve_folder("ml", config=config)
     assert result == {"key": "ml", "id": "12345", "slug": "machine-learning"}
 
 
 def test_resolve_folder_from_config_by_id(service):
     """resolve_folder matches a folder by its config id."""
-    config = {"folders": [{"key": "ml", "id": "12345"}]}
+    config = AppConfig.from_dict({"folders": [{"key": "ml", "id": "12345"}]})
     result = service.resolve_folder("12345", config=config)
     assert result == {"key": "ml", "id": "12345"}
 
 
 def test_resolve_folder_from_config_by_slug(service):
     """resolve_folder matches a folder by its config slug."""
-    config = {"folders": [{"key": "ml", "slug": "machine-learning"}]}
+    config = AppConfig.from_dict(
+        {"folders": [{"key": "ml", "slug": "machine-learning"}]}
+    )
     result = service.resolve_folder("machine-learning", config=config)
     assert result == {"key": "ml", "slug": "machine-learning"}
 
 
 def test_resolve_folder_unknown_treated_as_id(service):
     """resolve_folder treats an unknown folder arg as a folder ID."""
-    config = {"folders": [{"key": "ml", "id": "12345"}]}
+    config = AppConfig.from_dict({"folders": [{"key": "ml", "id": "12345"}]})
     result = service.resolve_folder("99999", config=config)
     assert result == {"id": "99999"}
 
@@ -137,13 +142,13 @@ def test_resolve_folder_unknown_treated_as_id(service):
 )
 def test_resolve_output_filename(service, output, fmt, expected):
     """resolve_output_filename applies CLI override and default pattern."""
-    result = service.resolve_output_filename(None, fmt, output, config={})
+    result = service.resolve_output_filename(None, fmt, output, config=AppConfig())
     assert result == expected
 
 
 def test_resolve_output_filename_liked_preset(service):
     """resolve_output_filename uses liked_output_filename preset."""
-    config = {"liked_output_filename": "liked.csv"}
+    config = AppConfig.from_dict({"liked_output_filename": "liked.csv"})
     result = service.resolve_output_filename(
         {"id": "liked"}, "csv", None, config=config
     )
@@ -152,7 +157,7 @@ def test_resolve_output_filename_liked_preset(service):
 
 def test_resolve_output_filename_archive_preset(service):
     """resolve_output_filename uses archive_output_filename preset."""
-    config = {"archive_output_filename": "archive.db"}
+    config = AppConfig.from_dict({"archive_output_filename": "archive.db"})
     result = service.resolve_output_filename(
         {"id": "archive"}, "sqlite", None, config=config
     )
@@ -161,7 +166,9 @@ def test_resolve_output_filename_archive_preset(service):
 
 def test_resolve_output_filename_folder_preset(service):
     """resolve_output_filename uses a custom folder's output_filename."""
-    config = {"folders": [{"key": "ml", "output_filename": "ml.json"}]}
+    config = AppConfig.from_dict(
+        {"folders": [{"key": "ml", "output_filename": "ml.json"}]}
+    )
     result = service.resolve_output_filename(
         {"key": "ml", "output_filename": "ml.json"}, "json", None, config=config
     )
@@ -170,7 +177,7 @@ def test_resolve_output_filename_folder_preset(service):
 
 def test_resolve_output_filename_top_level_preset(service):
     """resolve_output_filename uses top-level output_filename preset."""
-    config = {"output_filename": "home.csv"}
+    config = AppConfig.from_dict({"output_filename": "home.csv"})
     result = service.resolve_output_filename(None, "csv", None, config=config)
     assert result == "home.csv"
 

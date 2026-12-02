@@ -6,6 +6,7 @@ import requests
 
 from ..auth import InstapaperAuthenticator
 from ..constants import CONFIG_DIR
+from ..models import FolderConfig
 from .config import DEFAULT_KEY_FILENAME, DEFAULT_SESSION_FILENAME, _resolve_path
 
 
@@ -36,7 +37,7 @@ def _dump_stored_session(
 
 
 def select_folder_interactively(
-    folders: list[dict[str, Any]],
+    folders: list[FolderConfig],
 ) -> dict[str, str] | None:
     """Interactive folder selection via stdin.
 

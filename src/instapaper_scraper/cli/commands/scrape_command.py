@@ -15,6 +15,7 @@ from ...exceptions import (
     OutputError,
     ScrapeError,
 )
+from ...models import AppConfig
 from ...output import save_articles
 from ...service import ScrapeService
 from ..config import (
@@ -34,10 +35,11 @@ def run_scrape(args: argparse.Namespace) -> None:
     and config into ScrapeService, handling all sys.exit() and logging.
     """
     # --- Config ---
-    config = load_config(args.config_path) or {}
+    raw_config = load_config(args.config_path) or {}
+    config = AppConfig.from_dict(raw_config)
 
     # --- Resolve format ---
-    final_format = args.format or config.get("output", {}).get("format", "csv")
+    final_format = args.format or config.format
     if final_format not in SUPPORTED_FORMATS:
         logging.warning(
             f"Invalid format '{final_format}' in config. Falling back to 'csv'."
@@ -45,7 +47,7 @@ def run_scrape(args: argparse.Namespace) -> None:
         final_format = "csv"
 
     # --- Resolve boolean flags ---
-    fields_config = config.get("fields", {})
+    fields_config = config.fields
     final_add_instapaper_url = (
         args.add_instapaper_url
         if args.add_instapaper_url is not None
@@ -93,7 +95,7 @@ def run_scrape(args: argparse.Namespace) -> None:
 
     # --- Folder ---
     try:
-        folders = config.get("folders", [])
+        folders = config.folders
         selected_folder = None
 
         if args.folder:
