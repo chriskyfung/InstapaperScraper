@@ -295,12 +295,12 @@ def test_folder_mode_request_params(client, session):
         assert m.last_request.qs["page"] == ["1"]
 
 
-def test_429_error_with_retry_after(client, session, monkeypatch):
+def test_429_error_with_retry_after(client, session):
     """Test handling of 429 error with a Retry-After header."""
     with requests_mock.Mocker() as m:
         setup_session_mock(m)
         mock_sleep = MagicMock()
-        monkeypatch.setattr("time.sleep", mock_sleep)
+        client.retry_policy.sleeper = mock_sleep
 
         m.get(
             INSTAPAPER_BOOKMARKS_URL,
@@ -378,10 +378,10 @@ def test_build_request_params(
         assert "folder_id" not in params
 
 
-def test_get_articles_connection_error_retries(client, session, monkeypatch, caplog):
+def test_get_articles_connection_error_retries(client, session, caplog):
     """Test that get_articles retries on ConnectionError."""
     mock_sleep = MagicMock()
-    monkeypatch.setattr("time.sleep", mock_sleep)
+    client.retry_policy.sleeper = mock_sleep
 
     with requests_mock.Mocker() as m:
         setup_session_mock(m)
@@ -408,10 +408,10 @@ def test_get_articles_connection_error_retries(client, session, monkeypatch, cap
         assert mock_sleep.call_count == 1
 
 
-def test_get_articles_timeout_retries(client, session, monkeypatch):
+def test_get_articles_timeout_retries(client, session):
     """Test that get_articles retries on Timeout."""
     mock_sleep = MagicMock()
-    monkeypatch.setattr("time.sleep", mock_sleep)
+    client.retry_policy.sleeper = mock_sleep
 
     with requests_mock.Mocker() as m:
         setup_session_mock(m)
@@ -434,12 +434,10 @@ def test_get_articles_timeout_retries(client, session, monkeypatch):
         assert mock_sleep.call_count == 2
 
 
-def test_get_articles_all_retries_fail_connection_error(
-    client, session, caplog, monkeypatch
-):
+def test_get_articles_all_retries_fail_connection_error(client, session, caplog):
     """Test that ConnectionError is re-raised after all retries fail."""
     mock_sleep = MagicMock()
-    monkeypatch.setattr("time.sleep", mock_sleep)
+    client.retry_policy.sleeper = mock_sleep
 
     with requests_mock.Mocker() as m:
         setup_session_mock(m)
@@ -456,10 +454,10 @@ def test_get_articles_all_retries_fail_connection_error(
         assert m.call_count == 3  # session + 2 bookmarks
 
 
-def test_get_articles_all_retries_fail_timeout(client, session, monkeypatch):
+def test_get_articles_all_retries_fail_timeout(client, session):
     """Test that Timeout is re-raised after all retries fail."""
     mock_sleep = MagicMock()
-    monkeypatch.setattr("time.sleep", mock_sleep)
+    client.retry_policy.sleeper = mock_sleep
 
     with requests_mock.Mocker() as m:
         setup_session_mock(m)
@@ -487,12 +485,10 @@ def test_get_articles_invalid_json_raises_instapaper_api_error(client, session):
             client.get_articles(page=1)
 
 
-def test_get_articles_unexpected_exception_after_retries(
-    client, session, caplog, monkeypatch
-):
+def test_get_articles_unexpected_exception_after_retries(client, session, caplog):
     """Test that an unexpected exception is raised after all retries fail."""
     mock_sleep = MagicMock()
-    monkeypatch.setattr("time.sleep", mock_sleep)
+    client.retry_policy.sleeper = mock_sleep
 
     with requests_mock.Mocker() as m:
         setup_session_mock(m)
@@ -523,12 +519,10 @@ def test_handle_http_error_404_no_retry(client, session, caplog):
             assert m.call_count == 2  # session + 1 bookmarks
 
 
-def test_handle_http_error_429_no_retry_after_header(
-    client, session, monkeypatch, caplog
-):
+def test_handle_http_error_429_no_retry_after_header(client, session, caplog):
     """Test handling of 429 error without Retry-After header, falls back to exponential backoff."""
     mock_sleep = MagicMock()
-    monkeypatch.setattr("time.sleep", mock_sleep)
+    client.retry_policy.sleeper = mock_sleep
 
     with requests_mock.Mocker() as m:
         setup_session_mock(m)
@@ -555,10 +549,10 @@ def test_handle_http_error_429_no_retry_after_header(
             assert len(articles) == 2
 
 
-def test_http_error_429_with_invalid_retry_after(client, session, monkeypatch, caplog):
+def test_http_error_429_with_invalid_retry_after(client, session, caplog):
     """Test 429 error with an invalid Retry-After header."""
     mock_sleep = MagicMock()
-    monkeypatch.setattr("time.sleep", mock_sleep)
+    client.retry_policy.sleeper = mock_sleep
 
     with requests_mock.Mocker() as m:
         setup_session_mock(m)
@@ -723,7 +717,7 @@ def test_get_articles_all_retries_fail_no_last_exception(
 ):
     """Test that a generic Exception is raised when all retries fail and last_exception is None."""
     mock_sleep = MagicMock()
-    monkeypatch.setattr("time.sleep", mock_sleep)
+    client.retry_policy.sleeper = mock_sleep
 
     # Mock _parse_bookmarks to raise an exception that gets caught by the generic except Exception
     def failing_parse(bookmarks, add_article_preview):
