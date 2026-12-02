@@ -6,6 +6,7 @@ processing for 429 responses.
 
 import logging
 import time
+from collections.abc import Callable
 
 # --- HTTP status constants ---
 
@@ -87,14 +88,20 @@ class RetryPolicy:
         self,
         max_retries: int = DEFAULT_MAX_RETRIES,
         backoff_factor: float = DEFAULT_BACKOFF_FACTOR,
+        sleeper: Callable[[float], None] = time.sleep,
     ) -> None:
         self.max_retries = max_retries
         self.backoff_factor = backoff_factor
+        self.sleeper = sleeper
 
     @classmethod
-    def from_env(cls) -> "RetryPolicy":
+    def from_env(cls, sleeper: Callable[[float], None] = time.sleep) -> "RetryPolicy":
         """Build a RetryPolicy from environment variables."""
-        return cls(max_retries=load_max_retries(), backoff_factor=load_backoff_factor())
+        return cls(
+            max_retries=load_max_retries(),
+            backoff_factor=load_backoff_factor(),
+            sleeper=sleeper,
+        )
 
     def wait_for_retry(self, attempt: int, reason: str) -> None:
         """Calculate and wait for an exponential backoff period."""
@@ -107,7 +114,7 @@ class RetryPolicy:
                 sleep_time=sleep_time,
             )
         )
-        time.sleep(sleep_time)
+        self.sleeper(sleep_time)
 
     def handle_http_error(
         self, attempt: int, status_code: int, headers: dict[str, str] | None = None
@@ -128,7 +135,7 @@ class RetryPolicy:
                             status_code=status_code, wait_time=wait_time
                         )
                     )
-                    time.sleep(wait_time)
+                    self.sleeper(wait_time)
                     return True
             except (ValueError, TypeError):
                 pass
