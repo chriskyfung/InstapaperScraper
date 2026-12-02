@@ -9,7 +9,7 @@ import os
 import re
 from typing import Any, cast
 
-import requests
+from requests.exceptions import ConnectionError, HTTPError, Timeout
 
 from ..constants import (
     INSTAPAPER_BOOKMARKS_URL,
@@ -25,6 +25,7 @@ from .transport import (
     DEFAULT_REQUEST_TIMEOUT,
     DEFAULT_USER_AGENT,
     ENV_USER_AGENT,
+    HttpClient,
     build_headers,
     fetch_form_key,
 )
@@ -55,12 +56,12 @@ class InstapaperClient:
 
     def __init__(
         self,
-        session: requests.Session,
+        http_client: HttpClient,
         form_key: str | None = None,
         user_agent: str | None = None,
     ) -> None:
-        """Initializes the client with a requests Session."""
-        self.session = session
+        """Initializes the client with an HTTP client."""
+        self.http_client = http_client
         self._form_key: str | None = form_key
         self.user_agent = self._resolve_user_agent(user_agent)
         self.retry_policy = RetryPolicy.from_env()
@@ -105,7 +106,7 @@ class InstapaperClient:
         """Fetches the form_key from /data/user_session if not already cached."""
         if self._form_key:
             return
-        fetched = fetch_form_key(self.session, self.user_agent)
+        fetched = fetch_form_key(self.http_client, self.user_agent)
         if fetched:
             self._form_key = fetched
 
@@ -166,7 +167,7 @@ class InstapaperClient:
                     self._fetch_form_key()
 
                 headers = self._get_headers()
-                response = self.session.get(
+                response = self.http_client.get(
                     INSTAPAPER_BOOKMARKS_URL,
                     params=params,
                     headers=headers,
@@ -186,7 +187,7 @@ class InstapaperClient:
                 articles = self._parse_bookmarks(bookmarks, add_article_preview)
                 return articles, has_more
 
-            except requests.exceptions.HTTPError as e:
+            except HTTPError as e:
                 last_exception = e
                 headers = cast("dict[str, str]", e.response.headers)
                 if self.retry_policy.handle_http_error(
@@ -197,8 +198,8 @@ class InstapaperClient:
                     raise e  # Re-raise if the error is unrecoverable
 
             except (
-                requests.exceptions.ConnectionError,
-                requests.exceptions.Timeout,
+                ConnectionError,
+                Timeout,
             ) as e:
                 last_exception = e
                 self.retry_policy.wait_for_retry(

@@ -7,6 +7,7 @@ import sys
 import requests
 
 from ...api import InstapaperClient
+from ...api.transport import RequestsHttpClient
 from ...auth import InstapaperAuthenticator
 from ...constants import SUPPORTED_FORMATS
 from ...exceptions import (
@@ -112,7 +113,9 @@ def run_scrape(args: argparse.Namespace) -> None:
 
     # Client is created after authentication so form_key is available,
     # and after folder resolution so we don't waste work on invalid folders.
-    service.client = InstapaperClient(session, form_key=authenticator.form_key)
+    service.client = InstapaperClient(
+        RequestsHttpClient(session), form_key=authenticator.form_key
+    )
 
     # --- Output filename ---
     output_filename = service.resolve_output_filename(

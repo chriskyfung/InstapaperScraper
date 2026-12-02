@@ -2,10 +2,14 @@
 
 Handles header construction (including x-form-key and User-Agent) and
 form-key fetching from /data/user_session.
+
+Also defines the :class:`HttpClient` protocol and the
+:class:`RequestsHttpClient` adapter so that the API layer does not
+depend on :class:`requests.Session` directly.
 """
 
 import logging
-from typing import Any, cast
+from typing import Any, Protocol, cast, runtime_checkable
 
 import requests
 
@@ -43,6 +47,100 @@ DEFAULT_USER_AGENT = (
 )
 
 
+# --- HTTP client abstraction ---
+
+
+@runtime_checkable
+class HttpResponse(Protocol):
+    """Protocol for HTTP responses used by the API layer.
+
+    :class:`requests.Response` satisfies this protocol structurally.
+    """
+
+    status_code: int
+
+    @property
+    def ok(self) -> bool: ...
+
+    headers: Any
+
+    def json(self) -> Any: ...
+
+    @property
+    def content(self) -> bytes: ...
+
+    @property
+    def text(self) -> str: ...
+
+    @property
+    def url(self) -> str: ...
+
+    def raise_for_status(self) -> None: ...
+
+
+@runtime_checkable
+class HttpClient(Protocol):
+    """Protocol for HTTP clients used by the API layer.
+
+    Implementations wrap a concrete HTTP library (requests, httpx, ...)
+    so that :class:`~instapaper_scraper.api.client.InstapaperClient`
+    and transport code do not depend on :class:`requests.Session`
+    directly.  This makes unit tests use fakes instead of
+    ``requests_mock`` for transport.
+    """
+
+    def get(
+        self,
+        url: str,
+        *,
+        params: dict[str, str] | None = None,
+        headers: dict[str, str] | None = None,
+        timeout: float | None = None,
+    ) -> HttpResponse: ...
+
+    def post(
+        self,
+        url: str,
+        *,
+        data: dict[str, str] | None = None,
+        headers: dict[str, str] | None = None,
+        timeout: float | None = None,
+    ) -> HttpResponse: ...
+
+
+class RequestsHttpClient:
+    """:class:`requests`-based implementation of :class:`HttpClient`.
+
+    Wraps a :class:`requests.Session` and exposes its cookie jar so that
+    components that need cookie access (e.g. auth) can still reach it.
+    """
+
+    def __init__(self, session: requests.Session) -> None:
+        self._session = session
+        # Expose the underlying cookie jar for components that need it.
+        self.cookies = session.cookies
+
+    def get(
+        self,
+        url: str,
+        *,
+        params: dict[str, str] | None = None,
+        headers: dict[str, str] | None = None,
+        timeout: float | None = None,
+    ) -> HttpResponse:
+        return self._session.get(url, params=params, headers=headers, timeout=timeout)
+
+    def post(
+        self,
+        url: str,
+        *,
+        data: dict[str, str] | None = None,
+        headers: dict[str, str] | None = None,
+        timeout: float | None = None,
+    ) -> HttpResponse:
+        return self._session.post(url, data=data, headers=headers, timeout=timeout)
+
+
 # --- Header construction ---
 
 
@@ -58,7 +156,7 @@ def build_headers(user_agent: str, form_key: str | None = None) -> dict[str, str
 # --- Form key fetching ---
 
 
-def fetch_form_key(session: Any, user_agent: str) -> str | None:
+def fetch_form_key(client: HttpClient, user_agent: str) -> str | None:
     """Fetches the form_key from /data/user_session if not already cached.
 
     Returns the form_key string, or None if it could not be fetched.
@@ -67,7 +165,7 @@ def fetch_form_key(session: Any, user_agent: str) -> str | None:
     headers["User-Agent"] = user_agent
 
     try:
-        response = session.get(
+        response = client.get(
             INSTAPAPER_USER_SESSION_URL,
             headers=headers,
             timeout=DEFAULT_REQUEST_TIMEOUT,

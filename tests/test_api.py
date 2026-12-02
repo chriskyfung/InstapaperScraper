@@ -7,6 +7,7 @@ import requests
 import requests_mock
 
 from instapaper_scraper.api import InstapaperClient
+from instapaper_scraper.api.transport import RequestsHttpClient
 from instapaper_scraper.constants import (
     INSTAPAPER_BOOKMARKS_URL,
     INSTAPAPER_USER_SESSION_URL,
@@ -23,7 +24,7 @@ def session():
 @pytest.fixture
 def client(session):
     """Pytest fixture for the InstapaperClient."""
-    return InstapaperClient(session)
+    return InstapaperClient(RequestsHttpClient(session))
 
 
 def assert_article_data(article, expected_id, expected_title, expected_url):
@@ -810,17 +811,17 @@ class TestUserAgent:
     """Tests for User-Agent resolution (argument > env var > default)."""
 
     def test_default_user_agent(self, session):
-        client = InstapaperClient(session)
+        client = InstapaperClient(RequestsHttpClient(session))
         assert client.user_agent == InstapaperClient.DEFAULT_USER_AGENT
 
     def test_user_agent_argument_wins(self, session, monkeypatch):
         monkeypatch.setenv("INSTAPAPER_USER_AGENT", "env-ua")
-        client = InstapaperClient(session, user_agent="explicit-ua")
+        client = InstapaperClient(RequestsHttpClient(session), user_agent="explicit-ua")
         assert client.user_agent == "explicit-ua"
 
     def test_user_agent_env_var(self, session, monkeypatch):
         monkeypatch.setenv("INSTAPAPER_USER_AGENT", "env-ua")
-        client = InstapaperClient(session)
+        client = InstapaperClient(RequestsHttpClient(session))
         assert client.user_agent == "env-ua"
 
     def test_headers_include_user_agent(self, client):
@@ -832,7 +833,7 @@ class TestUserAgent:
             INSTAPAPER_USER_SESSION_URL,
             json={"user": {"form_key": "key123"}},
         )
-        client = InstapaperClient(session)
+        client = InstapaperClient(RequestsHttpClient(session))
         client._fetch_form_key()
         assert client._form_key == "key123"
         assert requests_mock.last_request.headers["User-Agent"] == client.user_agent
@@ -859,12 +860,12 @@ def test_default_user_agent_shape():
     ):
         monkeypatch.setenv("INSTAPAPER_USER_AGENT", "env-ua")
         with caplog.at_level(logging.WARNING):
-            client = InstapaperClient(session, user_agent="")
+            client = InstapaperClient(RequestsHttpClient(session), user_agent="")
             assert client.user_agent == InstapaperClient.DEFAULT_USER_AGENT
             assert "Empty user_agent provided" in caplog.text
 
     def test_whitespace_user_agent_falls_back_with_warning(self, session, caplog):
         with caplog.at_level(logging.WARNING):
-            client = InstapaperClient(session, user_agent="   ")
+            client = InstapaperClient(RequestsHttpClient(session), user_agent="   ")
             assert client.user_agent == InstapaperClient.DEFAULT_USER_AGENT
             assert "Empty user_agent provided" in caplog.text
