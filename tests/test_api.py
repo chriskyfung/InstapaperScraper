@@ -7,6 +7,7 @@ import requests
 import requests_mock
 
 from instapaper_scraper.api import InstapaperClient
+from instapaper_scraper.api.transport import RequestsHttpClient
 from instapaper_scraper.constants import (
     INSTAPAPER_BOOKMARKS_URL,
     INSTAPAPER_USER_SESSION_URL,
@@ -23,7 +24,7 @@ def session():
 @pytest.fixture
 def client(session):
     """Pytest fixture for the InstapaperClient."""
-    return InstapaperClient(session)
+    return InstapaperClient(RequestsHttpClient(session))
 
 
 def assert_article_data(article, expected_id, expected_title, expected_url):
@@ -295,12 +296,12 @@ def test_folder_mode_request_params(client, session):
         assert m.last_request.qs["page"] == ["1"]
 
 
-def test_429_error_with_retry_after(client, session, monkeypatch):
+def test_429_error_with_retry_after(client, session):
     """Test handling of 429 error with a Retry-After header."""
     with requests_mock.Mocker() as m:
         setup_session_mock(m)
         mock_sleep = MagicMock()
-        monkeypatch.setattr("time.sleep", mock_sleep)
+        client.retry_policy.sleeper = mock_sleep
 
         m.get(
             INSTAPAPER_BOOKMARKS_URL,
@@ -378,10 +379,10 @@ def test_build_request_params(
         assert "folder_id" not in params
 
 
-def test_get_articles_connection_error_retries(client, session, monkeypatch, caplog):
+def test_get_articles_connection_error_retries(client, session, caplog):
     """Test that get_articles retries on ConnectionError."""
     mock_sleep = MagicMock()
-    monkeypatch.setattr("time.sleep", mock_sleep)
+    client.retry_policy.sleeper = mock_sleep
 
     with requests_mock.Mocker() as m:
         setup_session_mock(m)
@@ -408,10 +409,10 @@ def test_get_articles_connection_error_retries(client, session, monkeypatch, cap
         assert mock_sleep.call_count == 1
 
 
-def test_get_articles_timeout_retries(client, session, monkeypatch):
+def test_get_articles_timeout_retries(client, session):
     """Test that get_articles retries on Timeout."""
     mock_sleep = MagicMock()
-    monkeypatch.setattr("time.sleep", mock_sleep)
+    client.retry_policy.sleeper = mock_sleep
 
     with requests_mock.Mocker() as m:
         setup_session_mock(m)
@@ -434,12 +435,10 @@ def test_get_articles_timeout_retries(client, session, monkeypatch):
         assert mock_sleep.call_count == 2
 
 
-def test_get_articles_all_retries_fail_connection_error(
-    client, session, caplog, monkeypatch
-):
+def test_get_articles_all_retries_fail_connection_error(client, session, caplog):
     """Test that ConnectionError is re-raised after all retries fail."""
     mock_sleep = MagicMock()
-    monkeypatch.setattr("time.sleep", mock_sleep)
+    client.retry_policy.sleeper = mock_sleep
 
     with requests_mock.Mocker() as m:
         setup_session_mock(m)
@@ -456,10 +455,10 @@ def test_get_articles_all_retries_fail_connection_error(
         assert m.call_count == 3  # session + 2 bookmarks
 
 
-def test_get_articles_all_retries_fail_timeout(client, session, monkeypatch):
+def test_get_articles_all_retries_fail_timeout(client, session):
     """Test that Timeout is re-raised after all retries fail."""
     mock_sleep = MagicMock()
-    monkeypatch.setattr("time.sleep", mock_sleep)
+    client.retry_policy.sleeper = mock_sleep
 
     with requests_mock.Mocker() as m:
         setup_session_mock(m)
@@ -487,12 +486,10 @@ def test_get_articles_invalid_json_raises_instapaper_api_error(client, session):
             client.get_articles(page=1)
 
 
-def test_get_articles_unexpected_exception_after_retries(
-    client, session, caplog, monkeypatch
-):
+def test_get_articles_unexpected_exception_after_retries(client, session, caplog):
     """Test that an unexpected exception is raised after all retries fail."""
     mock_sleep = MagicMock()
-    monkeypatch.setattr("time.sleep", mock_sleep)
+    client.retry_policy.sleeper = mock_sleep
 
     with requests_mock.Mocker() as m:
         setup_session_mock(m)
@@ -523,12 +520,10 @@ def test_handle_http_error_404_no_retry(client, session, caplog):
             assert m.call_count == 2  # session + 1 bookmarks
 
 
-def test_handle_http_error_429_no_retry_after_header(
-    client, session, monkeypatch, caplog
-):
+def test_handle_http_error_429_no_retry_after_header(client, session, caplog):
     """Test handling of 429 error without Retry-After header, falls back to exponential backoff."""
     mock_sleep = MagicMock()
-    monkeypatch.setattr("time.sleep", mock_sleep)
+    client.retry_policy.sleeper = mock_sleep
 
     with requests_mock.Mocker() as m:
         setup_session_mock(m)
@@ -555,10 +550,10 @@ def test_handle_http_error_429_no_retry_after_header(
             assert len(articles) == 2
 
 
-def test_http_error_429_with_invalid_retry_after(client, session, monkeypatch, caplog):
+def test_http_error_429_with_invalid_retry_after(client, session, caplog):
     """Test 429 error with an invalid Retry-After header."""
     mock_sleep = MagicMock()
-    monkeypatch.setattr("time.sleep", mock_sleep)
+    client.retry_policy.sleeper = mock_sleep
 
     with requests_mock.Mocker() as m:
         setup_session_mock(m)
@@ -723,7 +718,7 @@ def test_get_articles_all_retries_fail_no_last_exception(
 ):
     """Test that a generic Exception is raised when all retries fail and last_exception is None."""
     mock_sleep = MagicMock()
-    monkeypatch.setattr("time.sleep", mock_sleep)
+    client.retry_policy.sleeper = mock_sleep
 
     # Mock _parse_bookmarks to raise an exception that gets caught by the generic except Exception
     def failing_parse(bookmarks, add_article_preview):
@@ -816,17 +811,17 @@ class TestUserAgent:
     """Tests for User-Agent resolution (argument > env var > default)."""
 
     def test_default_user_agent(self, session):
-        client = InstapaperClient(session)
+        client = InstapaperClient(RequestsHttpClient(session))
         assert client.user_agent == InstapaperClient.DEFAULT_USER_AGENT
 
     def test_user_agent_argument_wins(self, session, monkeypatch):
         monkeypatch.setenv("INSTAPAPER_USER_AGENT", "env-ua")
-        client = InstapaperClient(session, user_agent="explicit-ua")
+        client = InstapaperClient(RequestsHttpClient(session), user_agent="explicit-ua")
         assert client.user_agent == "explicit-ua"
 
     def test_user_agent_env_var(self, session, monkeypatch):
         monkeypatch.setenv("INSTAPAPER_USER_AGENT", "env-ua")
-        client = InstapaperClient(session)
+        client = InstapaperClient(RequestsHttpClient(session))
         assert client.user_agent == "env-ua"
 
     def test_headers_include_user_agent(self, client):
@@ -838,7 +833,7 @@ class TestUserAgent:
             INSTAPAPER_USER_SESSION_URL,
             json={"user": {"form_key": "key123"}},
         )
-        client = InstapaperClient(session)
+        client = InstapaperClient(RequestsHttpClient(session))
         client._fetch_form_key()
         assert client._form_key == "key123"
         assert requests_mock.last_request.headers["User-Agent"] == client.user_agent
@@ -865,12 +860,12 @@ def test_default_user_agent_shape():
     ):
         monkeypatch.setenv("INSTAPAPER_USER_AGENT", "env-ua")
         with caplog.at_level(logging.WARNING):
-            client = InstapaperClient(session, user_agent="")
+            client = InstapaperClient(RequestsHttpClient(session), user_agent="")
             assert client.user_agent == InstapaperClient.DEFAULT_USER_AGENT
             assert "Empty user_agent provided" in caplog.text
 
     def test_whitespace_user_agent_falls_back_with_warning(self, session, caplog):
         with caplog.at_level(logging.WARNING):
-            client = InstapaperClient(session, user_agent="   ")
+            client = InstapaperClient(RequestsHttpClient(session), user_agent="   ")
             assert client.user_agent == InstapaperClient.DEFAULT_USER_AGENT
             assert "Empty user_agent provided" in caplog.text

@@ -4,7 +4,7 @@ import logging
 import os
 import sys
 
-from ..api import InstapaperClient
+from ..api.client import InstapaperClient
 from .args import build_parser
 from .commands.auth_commands import handle_auth_command
 from .commands.scrape_command import run_scrape
