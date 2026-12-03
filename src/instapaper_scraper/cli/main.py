@@ -21,10 +21,10 @@ def main() -> None:
     """Main entry point for the Instapaper scraper CLI."""
     setup_logging()
 
-    parser = build_parser()
-    args = parser.parse_args()
-
     try:
+        parser = build_parser()
+        args = parser.parse_args()
+
         if args.dump_session:
             user_agent = os.getenv(
                 "INSTAPAPER_USER_AGENT", InstapaperClient.DEFAULT_USER_AGENT
