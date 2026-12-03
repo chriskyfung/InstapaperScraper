@@ -41,17 +41,18 @@ def test_color_formatter_applies_level_color(levelname, expected_color):
     assert levelname in formatted
 
 
-def test_color_formatter_levelname_restored_between_records():
-    """Colorizing one record must not leak into the next record."""
+def test_color_formatter_restores_record_levelname():
+    """format() must not leave ANSI codes on the record's levelname attribute.
+
+    The record may be formatted by multiple handlers; mutating levelname in
+    place would leak color codes into downstream handlers.
+    """
     formatter = ColorFormatter("%(levelname)s: %(message)s", use_color=True)
-    warn_record = _make_record("WARNING", "warn")
-    info_record = _make_record("INFO", "info")
-    # Format INFO first, then WARNING.
-    info_formatted = formatter.format(info_record)
-    warn_formatted = formatter.format(warn_record)
-    assert "\033[32m" in info_formatted  # INFO is green
-    assert "\033[33m" in warn_formatted  # WARNING is yellow
-    assert "\033[32m" not in warn_formatted  # INFO color must not bleed
+    record = _make_record("WARNING", "hello")
+    assert record.levelname == "WARNING"
+    formatted = formatter.format(record)
+    assert formatted.startswith("\033[33m")
+    assert record.levelname == "WARNING"  # restored after formatting
 
 
 def test_color_formatter_no_color_when_disabled():

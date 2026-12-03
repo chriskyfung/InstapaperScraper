@@ -48,7 +48,12 @@ class ColorFormatter(logging.Formatter):
         if self.use_color:
             color = LEVEL_COLORS.get(record.levelname)
             if color:
-                record.levelname = f"{color}{record.levelname}{RESET}"
+                original_levelname = record.levelname
+                record.levelname = f"{color}{original_levelname}{RESET}"
+                try:
+                    return super().format(record)
+                finally:
+                    record.levelname = original_levelname
         return super().format(record)
 
 
