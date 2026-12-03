@@ -7,7 +7,7 @@ from ..exceptions import OutputError
 from .csv import save_to_csv
 from .json import save_to_json
 from .sqlite import save_to_sqlite
-from .validators import correct_ext, ensure_parent_dir
+from .validators import correct_ext
 
 # --- Constants ---
 
@@ -30,7 +30,6 @@ def save_articles(
         return
 
     filename = correct_ext(filename, format)
-    ensure_parent_dir(filename)
 
     if format == "csv":
         save_to_csv(

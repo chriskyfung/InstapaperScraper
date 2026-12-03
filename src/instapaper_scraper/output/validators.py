@@ -51,6 +51,16 @@ def ensure_parent_dir(path: str) -> None:
         os.makedirs(parent, exist_ok=True)
 
 
+def prepare_output_path(filename: str) -> None:
+    """Validate ``filename`` and ensure its parent directory exists.
+
+    Combines :func:`validate_output_path` and :func:`ensure_parent_dir` into
+    a single call so formatters don't repeat the two-step preamble.
+    """
+    validate_output_path(filename)
+    ensure_parent_dir(filename)
+
+
 def correct_ext(filename: str, format: str) -> str:
     """Corrects the filename extension based on the specified format."""
     if format in EXTENSION_MAP:

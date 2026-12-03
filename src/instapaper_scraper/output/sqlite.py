@@ -10,16 +10,12 @@ from ..constants import (
     KEY_TITLE,
     KEY_URL,
 )
-from .validators import ensure_parent_dir, validate_output_path
+from ._shared import INSTAPAPER_URL_COL, LOG_SAVED_ARTICLES, add_instapaper_url_column
+from .validators import prepare_output_path
 
 # --- Constants ---
 
 SQLITE_TABLE_NAME = "articles"
-SQLITE_INSTAPAPER_URL_COL = "instapaper_url"
-
-# --- Log messages ---
-
-LOG_SAVED_ARTICLES = "Saved {count} articles to {filename}"
 
 
 def get_sqlite_create_table_sql(
@@ -37,11 +33,11 @@ def get_sqlite_create_table_sql(
         # The GENERATED ALWAYS AS syntax was added in SQLite 3.31.0
         if sqlite3.sqlite_version_info >= (3, 31, 0):
             columns.append(
-                f"{SQLITE_INSTAPAPER_URL_COL} TEXT GENERATED ALWAYS AS "
+                f"{INSTAPAPER_URL_COL} TEXT GENERATED ALWAYS AS "
                 f"('{INSTAPAPER_READ_URL}' || {KEY_ID}) VIRTUAL"
             )
         else:
-            columns.append(f"{SQLITE_INSTAPAPER_URL_COL} TEXT")
+            columns.append(f"{INSTAPAPER_URL_COL} TEXT")
 
     if add_article_preview:
         columns.append(f"{KEY_ARTICLE_PREVIEW} TEXT")
@@ -58,8 +54,8 @@ def get_sqlite_insert_sql(
     placeholders = [f":{KEY_ID}", f":{KEY_TITLE}", f":{KEY_URL}"]
 
     if add_instapaper_url_manually:
-        cols.append(SQLITE_INSTAPAPER_URL_COL)
-        placeholders.append(f":{SQLITE_INSTAPAPER_URL_COL}")
+        cols.append(INSTAPAPER_URL_COL)
+        placeholders.append(f":{INSTAPAPER_URL_COL}")
 
     if add_article_preview:
         cols.append(KEY_ARTICLE_PREVIEW)
@@ -77,31 +73,20 @@ def save_to_sqlite(
     """Saves a list of articles to a SQLite database."""
     import sqlite3
 
-    validate_output_path(db_name)
-    ensure_parent_dir(db_name)
+    prepare_output_path(db_name)
     conn = sqlite3.connect(db_name)
     cursor = conn.cursor()
     cursor.execute(get_sqlite_create_table_sql(add_instapaper_url, add_article_preview))
 
     # For older SQLite versions, we need to manually add the URL
-    manual_insert_required = add_instapaper_url and sqlite3.sqlite_version_info < (
-        3,
-        31,
-        0,
-    )
-    if manual_insert_required:
-        data_to_insert = [
-            {
-                **article,
-                SQLITE_INSTAPAPER_URL_COL: f"{INSTAPAPER_READ_URL}{article[KEY_ID]}",
-            }
-            for article in data
-        ]
+    if add_instapaper_url and sqlite3.sqlite_version_info < (3, 31, 0):
+        data_to_insert = add_instapaper_url_column(data)
     else:
         data_to_insert = data
 
     insert_sql = get_sqlite_insert_sql(
-        add_instapaper_url_manually=manual_insert_required,
+        add_instapaper_url_manually=add_instapaper_url
+        and sqlite3.sqlite_version_info < (3, 31, 0),
         add_article_preview=add_article_preview,
     )
     cursor.executemany(insert_sql, data_to_insert)
