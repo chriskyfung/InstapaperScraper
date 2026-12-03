@@ -19,6 +19,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   environment variable or interactive prompting instead. A deprecation warning is
   emitted when `--password` is used.
 - **Logging**: Username is no longer logged in plaintext during credential login.
+- **CLI**: Warnings and errors are now colorized (yellow/red) when output is a TTY via
+  a new `cli/logging_config.py` module. Colors are disabled on non-TTY output or
+  when `NO_COLOR` is set.
 
 ### Security
 - Credentials are never logged. The `--password` flag is deprecated in favor of

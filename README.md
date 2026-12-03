@@ -214,6 +214,13 @@ Use `--logout` to end the stored session (e.g. before sharing a machine) and `--
 > > [!NOTE]
 > > Environment variables are visible to same-user processes (via `/proc/<pid>/environ`) and are inherited by child processes. They are more secure than CLI arguments but less private than interactive prompting.
 
+### 🎨 Colorized Output
+
+Warnings and errors are colorized (yellow/red) when the output is a terminal (TTY)
+to make them easier to spot. Colors are automatically disabled when output is not
+a TTY (e.g., CI logs, piped output) or when the `NO_COLOR` environment variable is
+set.
+
 ### 📄 Output Formats
 
 You can control the output format using the `--format` argument. The supported formats are:
