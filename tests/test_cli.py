@@ -1,4 +1,5 @@
 import logging
+from importlib import import_module
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -8,6 +9,8 @@ import requests
 from instapaper_scraper import cli
 from instapaper_scraper.cli.main import EXIT_KEYBOARD_INTERRUPTED
 from instapaper_scraper.exceptions import SessionLogoutError
+
+cli_main_module = import_module("instapaper_scraper.cli.main")
 
 
 @pytest.fixture
@@ -774,6 +777,25 @@ def test_cli_keyboard_interrupt_during_prompt(
     assert "Interrupted by user" in captured.err
     assert "Traceback" not in captured.err
     assert "Traceback" not in caplog.text
+    mock_client.return_value.get_all_articles.assert_not_called()
+
+
+def test_cli_keyboard_interrupt_during_arg_parsing(
+    mock_auth, mock_client, caplog, capsys
+):
+    """Test that Ctrl+C while parsing CLI arguments exits gracefully."""
+    mock_parser = MagicMock()
+    mock_parser.parse_args.side_effect = KeyboardInterrupt()
+    with patch.object(cli_main_module, "build_parser", return_value=mock_parser):
+        with pytest.raises(SystemExit) as excinfo:
+            cli.main()
+
+    assert excinfo.value.code == EXIT_KEYBOARD_INTERRUPTED
+    captured = capsys.readouterr()
+    assert "Interrupted by user" in captured.err
+    assert "Traceback" not in captured.err
+    assert "Traceback" not in caplog.text
+    mock_auth.return_value.login.assert_not_called()
     mock_client.return_value.get_all_articles.assert_not_called()
 
 
