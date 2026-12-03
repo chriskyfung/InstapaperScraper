@@ -6,9 +6,16 @@ GET to the login page, then submitting username/password credentials.
 
 import getpass
 import logging
+import os
 from typing import Any
 
-from ..constants import INSTAPAPER_BASE_URL, REQUIRED_COOKIES, XSRF_COOKIE_NAME
+from ..constants import (
+    INSTAPAPER_BASE_URL,
+    INSTAPAPER_PASSWORD_ENV,
+    INSTAPAPER_USERNAME_ENV,
+    REQUIRED_COOKIES,
+    XSRF_COOKIE_NAME,
+)
 
 # --- Constants ---
 
@@ -61,16 +68,12 @@ class LoginClient:
         (e.g. authenticator.username/password set after construction).
         """
         logging.info(LOG_NO_VALID_SESSION)
-        username = username or self.username
-        password = password or self.password
+        username = username or self.username or os.getenv(INSTAPAPER_USERNAME_ENV)
+        password = password or self.password or os.getenv(INSTAPAPER_PASSWORD_ENV)
 
         if not username or not password:
             username = input(PROMPT_USERNAME)
             password = getpass.getpass(PROMPT_PASSWORD)
-        elif self.username:
-            logging.info(
-                "Using username '%s' from command-line arguments.", self.username
-            )
 
         # Preflight GET to obtain the _xsrf cookie Instapaper now requires
         # on the login POST body; without it the server returns 403.

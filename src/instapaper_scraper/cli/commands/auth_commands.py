@@ -52,6 +52,11 @@ def handle_auth_command(args: argparse.Namespace) -> None:
         username=args.username,
         password=args.password,
     )
+    if args.password:
+        logging.warning(
+            "--password is deprecated; use the INSTAPAPER_PASSWORD "
+            "environment variable instead."
+        )
 
     if args.logout:
         try:

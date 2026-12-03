@@ -63,3 +63,10 @@ XHR_HEADERS = {
 REQUIRED_COOKIES = {"pfus", "pfps", "pfhs"}
 # XSRF cookie name used by the credential login flow.
 XSRF_COOKIE_NAME = "_xsrf"
+
+# --- Auth Environment Variables ---
+# Credentials may be provided via environment variables instead of CLI flags.
+# CLI flags take precedence over environment variables, which take precedence
+# over interactive prompting.
+INSTAPAPER_USERNAME_ENV = "INSTAPAPER_USERNAME"
+INSTAPAPER_PASSWORD_ENV = "INSTAPAPER_PASSWORD"

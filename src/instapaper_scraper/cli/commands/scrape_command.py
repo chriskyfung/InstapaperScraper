@@ -72,6 +72,11 @@ def run_scrape(args: argparse.Namespace) -> None:
         DEFAULT_KEY_FILENAME,
         CONFIG_DIR / DEFAULT_KEY_FILENAME,
     )
+    if args.password:
+        logging.warning(
+            "--password is deprecated; use the INSTAPAPER_PASSWORD "
+            "environment variable instead."
+        )
     authenticator = InstapaperAuthenticator(
         session,
         session_file=session_file,

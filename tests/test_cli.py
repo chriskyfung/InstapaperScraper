@@ -199,6 +199,27 @@ def test_cli_custom_credentials(mock_auth, mock_client, mock_save, monkeypatch):
     assert called_kwargs.get("password") == password
 
 
+def test_cli_password_deprecation_warning(
+    mock_auth, mock_client, mock_save, monkeypatch, caplog
+):
+    """Test that --password produces a deprecation warning."""
+    mock_auth.return_value.login.return_value = True
+    mock_client.return_value.get_all_articles.return_value = []
+    monkeypatch.setattr(
+        "sys.argv",
+        ["instapaper-scraper", "--username", "user", "--password", "pass"],
+    )
+
+    with patch(
+        "instapaper_scraper.cli.commands.scrape_command.load_config", return_value={}
+    ):
+        with patch("builtins.input", return_value="0"):
+            cli.main()
+
+    assert "--password is deprecated" in caplog.text
+    assert "INSTAPAPER_PASSWORD" in caplog.text
+
+
 def test_cli_with_add_instapaper_url(mock_auth, mock_client, mock_save, monkeypatch):
     """Test that the --add-instapaper-url argument triggers the read URL prefix."""
     mock_auth.return_value.login.return_value = True
