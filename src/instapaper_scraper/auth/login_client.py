@@ -94,6 +94,8 @@ class LoginClient:
             data=login_payload,
             timeout=REQUEST_TIMEOUT,
         )
+        # Clear sensitive credential material from memory after the POST.
+        login_payload.clear()
 
         required_cookies = REQUIRED_COOKIES
         found_cookies = {c.name for c in self.session.cookies}
