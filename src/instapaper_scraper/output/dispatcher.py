@@ -3,11 +3,11 @@
 import logging
 from typing import Any
 
-from ..constants import INSTAPAPER_READ_URL, KEY_ID
+from ..exceptions import OutputError
 from .csv import save_to_csv
 from .json import save_to_json
-from .sqlite import SQLITE_INSTAPAPER_URL_COL, save_to_sqlite
-from .validators import correct_ext
+from .sqlite import save_to_sqlite
+from .validators import correct_ext, ensure_parent_dir
 
 # --- Constants ---
 
@@ -30,16 +30,7 @@ def save_articles(
         return
 
     filename = correct_ext(filename, format)
-
-    # Add the instapaper_url to the data for formats that don't auto-generate it
-    if add_instapaper_url and format in ("csv", "json"):
-        data = [
-            {
-                **article,
-                SQLITE_INSTAPAPER_URL_COL: f"{INSTAPAPER_READ_URL}{article[KEY_ID]}",
-            }
-            for article in data
-        ]
+    ensure_parent_dir(filename)
 
     if format == "csv":
         save_to_csv(
@@ -49,7 +40,11 @@ def save_articles(
             add_article_preview=add_article_preview,
         )
     elif format == "json":
-        save_to_json(data, filename=filename)
+        save_to_json(
+            data,
+            filename=filename,
+            add_instapaper_url=add_instapaper_url,
+        )
     elif format == "sqlite":
         save_to_sqlite(
             data,
@@ -58,4 +53,4 @@ def save_articles(
             add_article_preview=add_article_preview,
         )
     else:
-        logging.error(LOG_UNKNOWN_FORMAT.format(format=format))
+        raise OutputError(LOG_UNKNOWN_FORMAT.format(format=format))

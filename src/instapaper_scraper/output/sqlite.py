@@ -1,7 +1,6 @@
 """SQLite output formatting and SQL generation."""
 
 import logging
-import os
 from typing import Any
 
 from ..constants import (
@@ -11,7 +10,7 @@ from ..constants import (
     KEY_TITLE,
     KEY_URL,
 )
-from .validators import validate_output_path
+from .validators import ensure_parent_dir, validate_output_path
 
 # --- Constants ---
 
@@ -79,8 +78,7 @@ def save_to_sqlite(
     import sqlite3
 
     validate_output_path(db_name)
-
-    os.makedirs(os.path.dirname(db_name), exist_ok=True)
+    ensure_parent_dir(db_name)
     conn = sqlite3.connect(db_name)
     cursor = conn.cursor()
     cursor.execute(get_sqlite_create_table_sql(add_instapaper_url, add_article_preview))

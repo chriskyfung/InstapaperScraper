@@ -44,6 +44,13 @@ def validate_output_path(filename: str) -> None:
     )
 
 
+def ensure_parent_dir(path: str) -> None:
+    """Ensure the parent directory of ``path`` exists, creating it if needed."""
+    parent = os.path.dirname(path)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+
+
 def correct_ext(filename: str, format: str) -> str:
     """Corrects the filename extension based on the specified format."""
     if format in EXTENSION_MAP:

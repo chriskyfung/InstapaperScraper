@@ -10,6 +10,7 @@ from unittest.mock import MagicMock, PropertyMock, patch
 import pytest
 
 from instapaper_scraper.constants import INSTAPAPER_READ_URL
+from instapaper_scraper.exceptions import OutputError
 from instapaper_scraper.output import (
     _correct_ext,
     _validate_output_path,
@@ -363,12 +364,11 @@ def test_save_articles_no_data(output_dir, caplog):
     assert "No articles found to save." in caplog.text
 
 
-def test_save_articles_unknown_format(sample_articles, output_dir, caplog):
-    """Test that save_articles logs an error for an unknown format."""
+def test_save_articles_unknown_format(sample_articles, output_dir):
+    """Test that save_articles raises OutputError for an unknown format."""
     output_file = output_dir / "bookmarks.txt"
-    with caplog.at_level(logging.ERROR):
+    with pytest.raises(OutputError, match="Unknown output format: unknown"):
         save_articles(sample_articles(), "unknown", str(output_file))
-    assert "Unknown output format: unknown" in caplog.text
     assert not output_file.exists()
 
 
