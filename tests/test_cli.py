@@ -6,6 +6,7 @@ import pytest
 import requests
 
 from instapaper_scraper import cli
+from instapaper_scraper.cli.main import EXIT_KEYBOARD_INTERRUPTED
 from instapaper_scraper.exceptions import SessionLogoutError
 
 
@@ -727,6 +728,53 @@ def test_cli_save_articles_exception(
 
     assert e.value.code == 1
     assert "An unexpected error occurred during saving: Something broke" in caplog.text
+
+
+def test_cli_keyboard_interrupt_during_scrape(
+    mock_auth, mock_client, mock_save, monkeypatch, caplog, capsys
+):
+    """Test that Ctrl+C during scraping exits gracefully without a traceback."""
+    mock_auth.return_value.login.return_value = True
+    mock_client.return_value.get_all_articles.side_effect = KeyboardInterrupt()
+    monkeypatch.setattr("sys.argv", ["instapaper-scraper"])
+
+    with patch(
+        "instapaper_scraper.cli.commands.scrape_command.load_config", return_value={}
+    ):
+        with patch("builtins.input", return_value="0"):
+            with pytest.raises(SystemExit) as excinfo:
+                cli.main()
+
+    assert excinfo.value.code == EXIT_KEYBOARD_INTERRUPTED
+    captured = capsys.readouterr()
+    assert "Interrupted by user" in captured.err
+    assert "Traceback" not in captured.err
+    assert "Traceback" not in caplog.text
+    mock_save.assert_not_called()
+
+
+def test_cli_keyboard_interrupt_during_prompt(
+    mock_auth, mock_client, monkeypatch, caplog, capsys
+):
+    """Test that Ctrl+C during the interactive folder prompt exits gracefully."""
+    mock_auth.return_value.login.return_value = True
+    mock_client.return_value.get_all_articles.return_value = []
+    monkeypatch.setattr("sys.argv", ["instapaper-scraper"])
+
+    with patch(
+        "instapaper_scraper.cli.commands.scrape_command.load_config",
+        return_value={"folders": [{"key": "my-folder", "id": "123"}]},
+    ):
+        with patch("builtins.input", side_effect=KeyboardInterrupt()):
+            with pytest.raises(SystemExit) as excinfo:
+                cli.main()
+
+    assert excinfo.value.code == EXIT_KEYBOARD_INTERRUPTED
+    captured = capsys.readouterr()
+    assert "Interrupted by user" in captured.err
+    assert "Traceback" not in captured.err
+    assert "Traceback" not in caplog.text
+    mock_client.return_value.get_all_articles.assert_not_called()
 
 
 def test_cli_main_block_execution():
