@@ -77,7 +77,8 @@ def test_end_to_end_scrape_with_fresh_login(session, session_files, tmp_path):
         assert authenticator.login() is True
         assert session_file.exists()
 
-        # service.authenticate() returns None (raises AuthenticationError on failure)
+        # service.authenticate() calls authenticator.login() internally
+        # (raises AuthenticationError on failure).
         service.authenticate()
 
         articles = service.scrape(None, limit=1, add_article_preview=False)
@@ -147,10 +148,12 @@ def test_session_reuse_without_relogin(session, session_files, tmp_path):
     assert len(login_posts_run1) == 1
 
     # --- Second run: session reuse, no login POST ---
-    authenticator2 = InstapaperAuthenticator(session, session_file, key_file)
-    client2 = InstapaperClient(RequestsHttpClient(session))
+    # Use a fresh session to simulate a separate process.
+    session2 = requests.Session()
+    authenticator2 = InstapaperAuthenticator(session2, session_file, key_file)
+    client2 = InstapaperClient(RequestsHttpClient(session2))
     service2 = ScrapeService(
-        session, authenticator2, client2, save_articles, config=AppConfig()
+        session2, authenticator2, client2, save_articles, config=AppConfig()
     )
 
     with requests_mock.Mocker() as m:
