@@ -24,6 +24,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Credentials are never logged. The `--password` flag is deprecated in favor of
   environment variables or interactive prompting to avoid exposing secrets in shell
   history and process listings.
+- Plaintext credentials are cleared from memory (`InstapaperAuthenticator.password`
+  and `LoginClient.password`) immediately after a successful login, shrinking the
+  exposure window.
+- `--reauth` in a non-TTY context (CI/cron) now honors `INSTAPAPER_USERNAME`/
+  `INSTAPAPER_PASSWORD` environment variables instead of failing outright.
 
 ## [1.5.0] - 2026-11-15
 

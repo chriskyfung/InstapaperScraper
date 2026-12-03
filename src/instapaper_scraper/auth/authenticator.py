@@ -75,6 +75,8 @@ class InstapaperAuthenticator:
 
         if self._login_with_credentials():
             self._save_session()
+            # Clear sensitive credential material from memory after use.
+            self.password = None
             return True
 
         return False

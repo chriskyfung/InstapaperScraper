@@ -210,6 +210,9 @@ Use `--logout` to end the stored session (e.g. before sharing a machine) and `--
 
 > [!CAUTION]
 > Prefer environment variables (`INSTAPAPER_USERNAME`/`INSTAPAPER_PASSWORD`) or the interactive password prompt over `--password` — passing secrets as CLI arguments exposes them in shell history and process listings.
+>
+> > [!NOTE]
+> > Environment variables are visible to same-user processes (via `/proc/<pid>/environ`) and are inherited by child processes. They are more secure than CLI arguments but less private than interactive prompting.
 
 ### 📄 Output Formats
 

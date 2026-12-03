@@ -100,6 +100,42 @@ def test_login_with_passed_credentials_success(session, session_file, key_file):
         assert post_data["_xsrf"] == ["test_xsrf"]
 
 
+def test_login_clears_password_after_success(session, session_file, key_file):
+    """Test that password is cleared from memory after a successful login."""
+    authenticator = InstapaperAuthenticator(
+        session,
+        session_file=str(session_file),
+        key_file=str(key_file),
+        username="arguser",
+        password="argpassword",
+    )
+    assert authenticator.password == "argpassword"
+    assert authenticator.login_client.password == "argpassword"
+
+    with requests_mock.Mocker() as m:
+        session.cookies.set("_xsrf", "test_xsrf")
+        m.get(
+            "https://www.instapaper.com/user/login",
+            text="<form id='login_form'></form>",
+        )
+        m.post(
+            "https://www.instapaper.com/user/login",
+            text="login success",
+            status_code=302,
+            headers={"Location": "/home"},
+        )
+        m.get("https://www.instapaper.com/home", text="logged in page")
+        session.cookies.set("pfus", "test_pfus")
+        session.cookies.set("pfps", "test_pfps")
+        session.cookies.set("pfhs", "test_pfhs")
+
+        assert authenticator.login() is True
+
+    # Password cleared from both authenticator and login client.
+    assert authenticator.password is None
+    assert authenticator.login_client.password is None
+
+
 def test_login_client_with_env_vars(session, monkeypatch):
     """Test that LoginClient.login() uses INSTAPAPER_USERNAME/PASSWORD env vars."""
     monkeypatch.setenv("INSTAPAPER_USERNAME", "env_user")

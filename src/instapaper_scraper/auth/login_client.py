@@ -102,6 +102,8 @@ class LoginClient:
             found_cookies
         ):
             logging.info(LOG_LOGIN_SUCCESS)
+            # Clear sensitive credential material from memory after use.
+            self.password = None
             return True
         else:
             logging.error(LOG_LOGIN_FAILED)

@@ -907,6 +907,26 @@ def test_cli_reauth_non_tty_without_credentials_fails_fast(
     mock_auth.return_value.force_login.assert_not_called()
 
 
+def test_cli_reauth_non_tty_with_env_vars_succeeds(mock_auth, monkeypatch, caplog):
+    """--reauth with INSTAPAPER_* env vars succeeds in a non-TTY context."""
+    mock_auth.return_value.force_login.return_value = True
+    monkeypatch.setattr("sys.stdin.isatty", lambda: False)
+    monkeypatch.setenv("INSTAPAPER_USERNAME", "env_user")
+    monkeypatch.setenv("INSTAPAPER_PASSWORD", "env_pass")
+    monkeypatch.setattr(
+        "sys.argv",
+        ["instapaper-scraper", "--reauth"],
+    )
+
+    with caplog.at_level(logging.INFO):
+        with pytest.raises(SystemExit) as excinfo:
+            cli.main()
+
+    assert excinfo.value.code == 0
+    mock_auth.return_value.force_login.assert_called_once()
+    mock_auth.return_value.login.assert_not_called()
+
+
 def test_cli_logout_and_reauth_mutually_exclusive(mock_auth, monkeypatch, caplog):
     """--logout and --reauth cannot be combined."""
     monkeypatch.setattr("sys.argv", ["instapaper-scraper", "--logout", "--reauth"])
