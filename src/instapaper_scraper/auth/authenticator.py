@@ -4,6 +4,10 @@ and verification components.
 Public API is backward-compatible with the original monolithic auth.py:
 InstapaperAuthenticator(session, session_file, key_file, username, password)
 with login(), logout(), force_login(), dump_session(), and form_key.
+
+Credentials may be provided via constructor arguments, the INSTAPAPER_USERNAME
+and INSTAPAPER_PASSWORD environment variables, or interactive prompting.
+CLI flags take precedence over environment variables.
 """
 
 import logging
@@ -71,6 +75,8 @@ class InstapaperAuthenticator:
 
         if self._login_with_credentials():
             self._save_session()
+            # Clear sensitive credential material from memory after use.
+            self.password = None
             return True
 
         return False

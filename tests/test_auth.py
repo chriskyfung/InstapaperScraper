@@ -13,6 +13,7 @@ from instapaper_scraper.auth import (
     InstapaperAuthenticator,
     get_encryption_key,
 )
+from instapaper_scraper.auth.login_client import LoginClient
 from instapaper_scraper.constants import INSTAPAPER_USER_SESSION_URL
 from instapaper_scraper.exceptions import SessionLogoutError
 
@@ -97,6 +98,98 @@ def test_login_with_passed_credentials_success(session, session_file, key_file):
         assert post_data["username"] == ["arguser"]
         assert post_data["password"] == ["argpassword"]
         assert post_data["_xsrf"] == ["test_xsrf"]
+
+
+def test_login_clears_password_after_success(session, session_file, key_file):
+    """Test that password is cleared from memory after a successful login."""
+    authenticator = InstapaperAuthenticator(
+        session,
+        session_file=str(session_file),
+        key_file=str(key_file),
+        username="arguser",
+        password="argpassword",
+    )
+    assert authenticator.password == "argpassword"
+    assert authenticator.login_client.password == "argpassword"
+
+    with requests_mock.Mocker() as m:
+        session.cookies.set("_xsrf", "test_xsrf")
+        m.get(
+            "https://www.instapaper.com/user/login",
+            text="<form id='login_form'></form>",
+        )
+        m.post(
+            "https://www.instapaper.com/user/login",
+            text="login success",
+            status_code=302,
+            headers={"Location": "/home"},
+        )
+        m.get("https://www.instapaper.com/home", text="logged in page")
+        session.cookies.set("pfus", "test_pfus")
+        session.cookies.set("pfps", "test_pfps")
+        session.cookies.set("pfhs", "test_pfhs")
+
+        assert authenticator.login() is True
+
+    # Password cleared from both authenticator and login client.
+    assert authenticator.password is None
+    assert authenticator.login_client.password is None
+
+
+def test_login_client_with_env_vars(session, monkeypatch):
+    """Test that LoginClient.login() uses INSTAPAPER_USERNAME/PASSWORD env vars."""
+    monkeypatch.setenv("INSTAPAPER_USERNAME", "env_user")
+    monkeypatch.setenv("INSTAPAPER_PASSWORD", "env_password")
+
+    client = LoginClient(session)
+
+    with requests_mock.Mocker() as m:
+        session.cookies.set("_xsrf", "test_xsrf")
+        m.get("https://www.instapaper.com/user/login", text="<form></form>")
+        m.post(
+            "https://www.instapaper.com/user/login",
+            text="login success",
+            status_code=302,
+            headers={"Location": "/home"},
+        )
+        m.get("https://www.instapaper.com/home", text="logged in page")
+        session.cookies.set("pfus", "test_pfus")
+        session.cookies.set("pfps", "test_pfps")
+        session.cookies.set("pfhs", "test_pfhs")
+
+        assert client.login() is True
+        history = m.request_history
+        post_data = parse_qs(history[1].text)
+        assert post_data["username"] == ["env_user"]
+        assert post_data["password"] == ["env_password"]
+
+
+def test_login_client_cli_flags_override_env_vars(session, monkeypatch):
+    """Test that constructor-provided credentials take precedence over env vars."""
+    monkeypatch.setenv("INSTAPAPER_USERNAME", "env_user")
+    monkeypatch.setenv("INSTAPAPER_PASSWORD", "env_password")
+
+    client = LoginClient(session, username="cli_user", password="cli_password")
+
+    with requests_mock.Mocker() as m:
+        session.cookies.set("_xsrf", "test_xsrf")
+        m.get("https://www.instapaper.com/user/login", text="<form></form>")
+        m.post(
+            "https://www.instapaper.com/user/login",
+            text="login success",
+            status_code=302,
+            headers={"Location": "/home"},
+        )
+        m.get("https://www.instapaper.com/home", text="logged in page")
+        session.cookies.set("pfus", "test_pfus")
+        session.cookies.set("pfps", "test_pfps")
+        session.cookies.set("pfhs", "test_pfhs")
+
+        assert client.login() is True
+        history = m.request_history
+        post_data = parse_qs(history[1].text)
+        assert post_data["username"] == ["cli_user"]
+        assert post_data["password"] == ["cli_password"]
 
 
 def test_save_and_load_session(authenticator, session_file, key_file):

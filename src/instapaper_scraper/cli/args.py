@@ -56,7 +56,11 @@ def build_parser() -> argparse.ArgumentParser:
         "(for comparing against browser DevTools).",
     )
     parser.add_argument("--username", help="Instapaper username.")
-    parser.add_argument("--password", help="Instapaper password.")
+    parser.add_argument(
+        "--password",
+        help="Instapaper password. Deprecated: use the INSTAPAPER_PASSWORD "
+        "environment variable instead.",
+    )
     parser.add_argument(
         "--read-url",
         "--add-instapaper-url",

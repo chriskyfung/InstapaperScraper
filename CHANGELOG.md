@@ -5,6 +5,34 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.1] - Unreleased
+
+### Added
+- **`INSTAPAPER_USERNAME` / `INSTAPAPER_PASSWORD` environment variables**: Credentials
+  can now be provided via environment variables instead of CLI flags. CLI flags take
+  precedence over environment variables, which take precedence over interactive
+  prompting.
+
+### Changed
+- **`--password` CLI flag deprecated**: Passing passwords via `--password` is deprecated
+  due to shell history and process listing exposure. Use `INSTAPAPER_PASSWORD`
+  environment variable or interactive prompting instead. A deprecation warning is
+  emitted when `--password` is used.
+- **Logging**: Username is no longer logged in plaintext during credential login.
+- **CLI**: Warnings and errors are now colorized (yellow/red) when output is a TTY via
+  a new `cli/logging_config.py` module. Colors are disabled on non-TTY output or
+  when `NO_COLOR` is set.
+
+### Security
+- Credentials are never logged. The `--password` flag is deprecated in favor of
+  environment variables or interactive prompting to avoid exposing secrets in shell
+  history and process listings.
+- Plaintext credentials are cleared from memory (`InstapaperAuthenticator.password`
+  and `LoginClient.password`) immediately after a successful login, shrinking the
+  exposure window.
+- `--reauth` in a non-TTY context (CI/cron) now honors `INSTAPAPER_USERNAME`/
+  `INSTAPAPER_PASSWORD` environment variables instead of failing outright.
+
 ## [1.5.0] - 2026-11-15
 
 ### Added

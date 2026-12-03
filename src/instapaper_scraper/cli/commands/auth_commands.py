@@ -2,12 +2,17 @@
 
 import argparse
 import logging
+import os
 import sys
 
 import requests
 
 from ...auth import InstapaperAuthenticator
-from ...constants import CONFIG_DIR
+from ...constants import (
+    CONFIG_DIR,
+    INSTAPAPER_PASSWORD_ENV,
+    INSTAPAPER_USERNAME_ENV,
+)
 from ...exceptions import SessionLogoutError
 from ..config import (
     DEFAULT_KEY_FILENAME,
@@ -66,13 +71,22 @@ def handle_auth_command(args: argparse.Namespace) -> None:
         args.reauth
         and not args.username
         and not args.password
+        and not os.getenv(INSTAPAPER_USERNAME_ENV)
+        and not os.getenv(INSTAPAPER_PASSWORD_ENV)
         and not sys.stdin.isatty()
     ):
         logging.error(
-            "Re-authentication requires credentials; pass --username/--password "
-            "or run in an interactive terminal."
+            "Re-authentication requires credentials; pass --username/--password, "
+            "set INSTAPAPER_USERNAME/INSTAPAPER_PASSWORD, or run in an "
+            "interactive terminal."
         )
         sys.exit(1)
+
+    if args.password:
+        logging.warning(
+            "--password is deprecated; use the INSTAPAPER_PASSWORD "
+            "environment variable instead."
+        )
 
     try:
         reauthed = authenticator.force_login()

@@ -90,13 +90,29 @@ The script authenticates using one of the following methods, in order of priorit
     instapaper-scraper --username your_username --password your_password
     ```
 
-2. **Session Files (`.session_key`, `.instapaper_session`)**: The script attempts to load these files in the following order:
+    > [!CAUTION]
+    > `--password` is **deprecated**. Passing secrets as CLI arguments exposes them
+    > in shell history and process listings. Use the interactive prompt or
+    > environment variables instead.
+
+2. **Environment Variables**: Set `INSTAPAPER_USERNAME` and `INSTAPAPER_PASSWORD`:
+
+    ```sh
+    export INSTAPAPER_USERNAME="your_username"
+    export INSTAPAPER_PASSWORD="your_password"
+    instapaper-scraper
+    ```
+
+    Environment variables are used when no corresponding CLI flag is provided.
+    CLI flags take precedence over environment variables.
+
+3. **Session Files (`.session_key`, `.instapaper_session`)**: The script attempts to load these files in the following order:
     a.  Path specified by `--session-file` or `--key-file` arguments.
     b.  Files in the current working directory (e.g., `./.session_key`).
     c.  Files in the user's configuration directory (`~/.config/instapaper-scraper/`).
     After the first successful login, the script creates an encrypted `.instapaper_session` file and a `.session_key` file to reuse your session securely.
 
-3. **Interactive Prompt**: If no other method is available, the script will prompt you for your username and password.
+4. **Interactive Prompt**: If no other method is available, the script will prompt you for your username and password.
 
 > **Note on Security:** Your session file (`.instapaper_session`) and the encryption key (`.session_key`) are stored with secure permissions (read/write for the owner only) to protect your credentials.
 
@@ -179,21 +195,31 @@ You can also specify a folder directly using the `--folder` argument.
 | `--folder <value>` | Specify a folder by key, ID, or slug from your `config.toml`. **Requires a configuration file to be loaded.** Use `none` to explicitly disable folder mode. If a configuration file is not found or fails to load, and this option is used (not set to `none`), the program will exit. |
 | `--format <format>` | Output format (`csv`, `json`, `sqlite`). Defaults to the value in `config.toml` or 'csv'. |
 | `--output <filename>` | Specify a custom output filename. The file extension will be automatically corrected to match the selected format. |
-| `--username <user>` | Your Instapaper account username. |
-| `--password <pass>` | Your Instapaper account password. |
+| `--username <user>` | Your Instapaper account username. Can also be set via `INSTAPAPER_USERNAME` environment variable. |
+| `--password <pass>` | Your Instapaper account password. **Deprecated**: use `INSTAPAPER_PASSWORD` environment variable or interactive prompt instead. Can also be set via `INSTAPAPER_PASSWORD` environment variable. |
 | `--[no-]read-url` | Includes the Instapaper read URL. (Old flag `--add-instapaper-url` is deprecated but supported). Can be set in `config.toml`. Overrides config. |
 | `--[no-]article-preview` | Includes the article preview text. (Old flag `--add-article-preview` is deprecated but supported). Can be set in `config.toml`. Overrides config. |
 | `--session-file <path>` | Path to the encrypted session file. |
 | `--key-file <path>` | Path to the session key file. |
 | `--dump-session` | Print a masked summary of the stored session cookies (for debugging) and exit. |
 | `--logout` | Delete the stored session file and exit. Combine with `--purge-key` to also delete the session key file. |
-| `--reauth` | Discard the stored session and force a fresh credential login, then exit. Credentials come from `--username`/`--password` or a prompt. |
+| `--reauth` | Discard the stored session and force a fresh credential login, then exit. Credentials come from `--username`/`--password`, `INSTAPAPER_USERNAME`/`INSTAPAPER_PASSWORD` environment variables, or a prompt. |
 | `--purge-key` | With `--logout`, also delete the session key file. Has no effect with `--reauth`. |
 
 Use `--logout` to end the stored session (e.g. before sharing a machine) and `--reauth` when credentials grow stale but the verifier does not flag the stored session file.
 
 > [!CAUTION]
-> Prefer the interactive password prompt over `--password` — passing secrets as CLI arguments exposes them in shell history and process listings.
+> Prefer environment variables (`INSTAPAPER_USERNAME`/`INSTAPAPER_PASSWORD`) or the interactive password prompt over `--password` — passing secrets as CLI arguments exposes them in shell history and process listings.
+>
+> > [!NOTE]
+> > Environment variables are visible to same-user processes (via `/proc/<pid>/environ`) and are inherited by child processes. They are more secure than CLI arguments but less private than interactive prompting.
+
+### 🎨 Colorized Output
+
+Warnings and errors are colorized (yellow/red) when the output is a terminal (TTY)
+to make them easier to spot. Colors are automatically disabled when output is not
+a TTY (e.g., CI logs, piped output) or when the `NO_COLOR` environment variable is
+set.
 
 ### 📄 Output Formats
 

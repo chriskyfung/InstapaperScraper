@@ -199,6 +199,27 @@ def test_cli_custom_credentials(mock_auth, mock_client, mock_save, monkeypatch):
     assert called_kwargs.get("password") == password
 
 
+def test_cli_password_deprecation_warning(
+    mock_auth, mock_client, mock_save, monkeypatch, caplog
+):
+    """Test that --password produces a deprecation warning."""
+    mock_auth.return_value.login.return_value = True
+    mock_client.return_value.get_all_articles.return_value = []
+    monkeypatch.setattr(
+        "sys.argv",
+        ["instapaper-scraper", "--username", "user", "--password", "pass"],
+    )
+
+    with patch(
+        "instapaper_scraper.cli.commands.scrape_command.load_config", return_value={}
+    ):
+        with patch("builtins.input", return_value="0"):
+            cli.main()
+
+    assert "--password is deprecated" in caplog.text
+    assert "INSTAPAPER_PASSWORD" in caplog.text
+
+
 def test_cli_with_add_instapaper_url(mock_auth, mock_client, mock_save, monkeypatch):
     """Test that the --add-instapaper-url argument triggers the read URL prefix."""
     mock_auth.return_value.login.return_value = True
@@ -884,6 +905,26 @@ def test_cli_reauth_non_tty_without_credentials_fails_fast(
     assert excinfo.value.code == 1
     assert "requires credentials" in caplog.text
     mock_auth.return_value.force_login.assert_not_called()
+
+
+def test_cli_reauth_non_tty_with_env_vars_succeeds(mock_auth, monkeypatch, caplog):
+    """--reauth with INSTAPAPER_* env vars succeeds in a non-TTY context."""
+    mock_auth.return_value.force_login.return_value = True
+    monkeypatch.setattr("sys.stdin.isatty", lambda: False)
+    monkeypatch.setenv("INSTAPAPER_USERNAME", "env_user")
+    monkeypatch.setenv("INSTAPAPER_PASSWORD", "env_pass")
+    monkeypatch.setattr(
+        "sys.argv",
+        ["instapaper-scraper", "--reauth"],
+    )
+
+    with caplog.at_level(logging.INFO):
+        with pytest.raises(SystemExit) as excinfo:
+            cli.main()
+
+    assert excinfo.value.code == 0
+    mock_auth.return_value.force_login.assert_called_once()
+    mock_auth.return_value.login.assert_not_called()
 
 
 def test_cli_logout_and_reauth_mutually_exclusive(mock_auth, monkeypatch, caplog):
