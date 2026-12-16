@@ -5,33 +5,91 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.5.1] - Unreleased
+## [2.0.0] - Unreleased
 
 ### Added
 - **`INSTAPAPER_USERNAME` / `INSTAPAPER_PASSWORD` environment variables**: Credentials
   can now be provided via environment variables instead of CLI flags. CLI flags take
   precedence over environment variables, which take precedence over interactive
   prompting.
+- **Typed data models**: New `Article`, `FolderConfig`, `FieldsConfig`, `OutputConfig`
+  TypedDicts and `AppConfig` dataclass replace raw `dict` access throughout the
+  codebase, making the data flow self-documenting and IDE-friendly. `AppConfig.from_dict()`
+  parses and validates TOML configuration with lenient fallbacks for missing sections.
+- **Typed CLI config**: `load_config()` now returns an `AppConfig` instance instead of
+  a raw `dict`, with typed accessors (`config.format`, `config.fields`, `config.folders`,
+  `config.folder_by_key()`, etc.).
+- **HTTP client abstraction**: New `HttpClient` protocol and `RequestsHttpClient` adapter
+  decouple `InstapaperClient` and transport code from `requests.Session` directly.
+  Enables unit tests to use fakes instead of `requests_mock` and simplifies future
+  swaps to `httpx`/`aiohttp`.
+- **Retry policy with injectable sleeper**: `RetryPolicy` now accepts an injectable
+  `sleeper: Callable[[float], None] = time.sleep`, allowing tests to inject fakes
+  instead of monkeypatching `time.sleep`.
 
 ### Changed
+- **CLI decomposition**: The monolithic `cli.py` (408 lines) is split into a focused
+  `cli/` package: `main.py`, `args.py`, `config.py`, `ui.py`, and `commands/`
+  (`auth_commands.py`, `scrape_command.py`). Each module is under 160 lines with a
+  single responsibility.
+- **Auth decomposition**: The monolithic `auth.py` (657 lines) is split into `auth/`
+  package: `authenticator.py` (facade), `login_client.py` (CSRF + credential
+  POST), `session_store.py` (encrypted persistence), `session_verifier.py`
+  (full-jar + minimal-cookie verification). The `InstapaperAuthenticator` public API
+  is fully backward-compatible.
+- **API decomposition**: The monolithic `api.py` (451 lines) is split into `api/`
+  package: `client.py`, `parser.py`, `retry.py`, `transport.py`. `InstapaperClient`
+  now depends on the `HttpClient` protocol instead of `requests.Session` directly.
+- **Output decomposition**: The monolithic `output.py` (250 lines) is split into
+  `output/` package: `csv.py`, `json.py`, `sqlite.py`, `dispatcher.py`, `validators.py`.
+- **RetryPolicy sleeper injection**: `RetryPolicy.wait_for_retry()` and
+  `handle_http_error()` now call an injectable `sleeper` instead of `time.sleep()`
+  directly.
+- **CLI warnings/errors colorized**: Warnings (yellow) and errors (red) are colorized
+  when output is a TTY via a new `cli/logging_config.py` module. Colors are disabled
+  on non-TTY output or when `NO_COLOR` is set.
 - **`--password` CLI flag deprecated**: Passing passwords via `--password` is deprecated
   due to shell history and process listing exposure. Use `INSTAPAPER_PASSWORD`
   environment variable or interactive prompting instead. A deprecation warning is
   emitted when `--password` is used.
-- **Logging**: Username is no longer logged in plaintext during credential login.
-- **CLI**: Warnings and errors are now colorized (yellow/red) when output is a TTY via
-  a new `cli/logging_config.py` module. Colors are disabled on non-TTY output or
-  when `NO_COLOR` is set.
+
+### Fixed
+- **Graceful exit on Ctrl+C**: Pressing **Ctrl+C** (SIGINT) during authentication,
+  the interactive folder prompt, or an in-progress scrape now exits cleanly with a
+  concise message on stderr and status code `130` (`128 + SIGINT`) instead of
+  printing a Python traceback.
+
+### Deprecated
+- **`--password` CLI flag**: Use `INSTAPAPER_PASSWORD` environment variable or
+  interactive prompting instead. The flag still works but emits a deprecation warning.
+
+### Removed
+- **`License :: OSI Approved :: GNU General Public License v3 (GPLv3)` classifier**:
+  Superseded by the SPDX `license = "GPL-3.0-or-later"` expression in `pyproject.toml`
+  per [PEP 639](https://peps.python.org/pep-0639/).
 
 ### Security
-- Credentials are never logged. The `--password` flag is deprecated in favor of
-  environment variables or interactive prompting to avoid exposing secrets in shell
-  history and process listings.
-- Plaintext credentials are cleared from memory (`InstapaperAuthenticator.password`
-  and `LoginClient.password`) immediately after a successful login, shrinking the
-  exposure window.
-- `--reauth` in a non-TTY context (CI/cron) now honors `INSTAPAPER_USERNAME`/
-  `INSTAPAPER_PASSWORD` environment variables instead of failing outright.
+- **Credentials never logged**: Username is no longer logged in plaintext during
+  credential login.
+- **Plaintext credentials cleared from memory**: `InstapaperAuthenticator.password`
+  and `LoginClient.password` are set to `None` immediately after a successful login,
+  shrinking the exposure window.
+- **`--reauth` in non-TTY contexts**: Now honors `INSTAPAPER_USERNAME`/
+  `INSTAPAPER_PASSWORD` environment variables instead of failing outright, enabling
+  CI/cron workflows.
+
+### Breaking changes
+- **`InstapaperClient` constructor changed**: Now accepts `http_client: HttpClient`
+  instead of `session: requests.Session`. Callers constructing `InstapaperClient`
+  directly must wrap their session in `RequestsHttpClient(session)` or pass an object
+  conforming to the `HttpClient` protocol.
+- **`ScrapeService` constructor changed**: Now accepts `config: AppConfig | None`
+  instead of `config: dict[str, Any] | None`. Callers constructing `ScrapeService`
+  directly must pass an `AppConfig` instance (from `AppConfig.from_dict()`)
+  instead of a raw `dict`.
+- **`build-system.requires` raised**: `setuptools>=61.0` → `setuptools>=77.0.0`.
+  Builds on toolchains with setuptools < 77 will fail. This is required for correct
+  handling of PEP 639 license expressions.
 
 ## [1.5.0] - 2026-11-15
 
